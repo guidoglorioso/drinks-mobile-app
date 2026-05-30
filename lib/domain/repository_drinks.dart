@@ -1,10 +1,13 @@
+import 'package:drinks_mobile_app/domain/db_helper_drinks.dart';
+
 class Drink {
-  String id;
+  int id;
   String name;
   String method;
   String imageUrl;
   String garnish;
   String ingredients;
+  bool isFav;
 
   Drink({
     required this.id,
@@ -13,12 +16,96 @@ class Drink {
     required this.imageUrl,
     required this.garnish,
     required this.ingredients,
+    this.isFav = false,
   });
+}
+
+class RepositoryDrinks {
+  List<Drink> _drinks = List<Drink>.empty(growable: true);
+  final int _idUser;
+  final DbHelperDrinks db;
+
+  RepositoryDrinks(this._idUser) : db = DbHelperDrinks.instance;
+
+  List<Drink> get drinks {
+    return _drinks;
+  }
+
+  Future<void> loadDrinksFromDb() async {
+    _drinks = await db.getDrinksByUser(_idUser);
+    if (_drinks.isEmpty) {
+      await _loadCommonDrinks();
+      _drinks = await db.getDrinksByUser(_idUser);
+    }
+    var a = await db.getDb();
+  }
+
+  Future<void> deleteDrink(int id) async {
+    if (_drinks.isEmpty) {
+      throw Exception("Not connected to database");
+    }
+    final exists = _drinks.any((item) => item.id == id);
+    if (!exists) throw Exception("Wrong id of drink");
+
+    final bool deletedFromDb = await db.deleteDrinkDB(id);
+    if (deletedFromDb) {
+      _drinks.removeWhere((item) => item.id == id);
+    }
+  }
+
+  Future<void> likeDrink(bool likeDislike, int id) async {
+    if (_drinks.isEmpty) {
+      throw Exception("Not connected to database");
+    }
+    final idx = _drinks.indexWhere((item) => item.id == id);
+    if (idx == -1) throw Exception("Wrong id of drink");
+
+    final int val = likeDislike ? 1 : 0;
+    final bool updated = await db.changeSetting('isFav', val, id);
+    if (updated) {
+      _drinks[idx].isFav = likeDislike;
+    }
+  }
+
+  Future<void> addDrink({
+    required String name,
+    String? method,
+    String? imageUrl,
+    String? garnish,
+    String? ingredients,
+  }) async {
+    Drink buff = Drink(
+      id: 0,
+      name: name,
+      method: method ?? '',
+      imageUrl: imageUrl ?? '',
+      garnish: garnish ?? '',
+      ingredients: ingredients ?? '',
+    );
+
+    await db.addDrinkDB(buff, _idUser);
+
+    _drinks.add(buff);
+  }
+
+  List<Drink> searchByName(String name) {
+    String nameLowerCase = name.toLowerCase();
+    List<Drink> drinksBuff = _drinks;
+    return drinksBuff
+        .where((ret) => ret.name.toLowerCase().contains(nameLowerCase))
+        .toList();
+  }
+
+  Future<void> _loadCommonDrinks() async {
+    for (int i = 0; i < bdDrinks.length; i++) {
+      await db.addDrinkDB(bdDrinks[i], _idUser);
+    }
+  }
 }
 
 final List<Drink> bdDrinks = [
   Drink(
-    id: '1',
+    id: 1,
     name: 'Alexander',
     method:
         'Pour all ingredients into cocktail shaker filled with ice cubes. Shake and strain into a chilled cocktail glass.',
@@ -26,9 +113,10 @@ final List<Drink> bdDrinks = [
     garnish: 'Sprinkle fresh ground nutmeg on top',
     ingredients:
         '30 ml Cognac, 30 ml Crème de Cacao (Brown), 30 ml Fresh Cream',
+    isFav: true,
   ),
   Drink(
-    id: '2',
+    id: 2,
     name: 'Americano',
     method:
         'Mix the ingredients directly in an old fashioned glass filled with ice cubes. Add a splash of Soda Water. Stir gently.',
@@ -39,7 +127,7 @@ final List<Drink> bdDrinks = [
         '30 ml Bitter Campari, 30 ml Sweet Red Vermouth, A splash of Soda Water',
   ),
   Drink(
-    id: '3',
+    id: 3,
     name: 'Angel Face',
     method:
         'Pour all ingredients into cocktail shaker filled with ice cubes. Shake and strain into a chilled cocktail glass.',
@@ -49,7 +137,7 @@ final List<Drink> bdDrinks = [
     ingredients: '30 ml Gin, 30 ml Apricot Brandy, 30 ml Calvados',
   ),
   Drink(
-    id: '4',
+    id: 4,
     name: 'Aviation',
     method:
         'Add all ingredients into a cocktail shaker. Shake with cracked ice and strain into a chilled cocktail glass.',
@@ -60,7 +148,7 @@ final List<Drink> bdDrinks = [
         '45 ml Gin, 15 ml Maraschino Luxardo, 15 ml Fresh Lemon Juice, 1 Bar Spoon Crème de Violette',
   ),
   Drink(
-    id: '5',
+    id: 5,
     name: 'Bee\'s Knees',
     method:
         'Stir honey with lemon and orange juices until it dissolves, add gin and shake with ice. Strain into a chilled cocktail glass.',
@@ -71,7 +159,7 @@ final List<Drink> bdDrinks = [
         '52.5 ml Dry Gin, 2 teaspoons Honey Syrup, 22.5 ml Fresh Lemon Juice, 22.5 ml Fresh Orange Juice',
   ),
   Drink(
-    id: '6',
+    id: 6,
     name: 'Bellini',
     method:
         'Pour peach puree into the mixing glass with ice, add the Prosecco wine. Stir gently and pour in a chilled flute glass.',
@@ -81,7 +169,7 @@ final List<Drink> bdDrinks = [
     ingredients: '100 ml Prosecco, 50 ml White Peach Puree',
   ),
   Drink(
-    id: '7',
+    id: 7,
     name: 'Between the Sheets',
     method:
         'Add all ingredients into a cocktail shaker. Shake with ice and strain into a chilled cocktail glass.',
@@ -92,7 +180,7 @@ final List<Drink> bdDrinks = [
         '30 ml White Rum, 30 ml Cognac, 30 ml Triple Sec, 20 ml Fresh Lemon Juice',
   ),
   Drink(
-    id: '8',
+    id: 8,
     name: 'Black Russian',
     method:
         'Pour the ingredients into the old fashioned glass filled with ice cubes. Stir gently.',
@@ -102,7 +190,7 @@ final List<Drink> bdDrinks = [
     ingredients: '50 ml Vodka, 20 ml Coffee Liqueur',
   ),
   Drink(
-    id: '9',
+    id: 9,
     name: 'Bloody Mary',
     method:
         'Stir gently all the ingredients in a mixing glass with ice, pour into rocks glass.',
@@ -113,7 +201,7 @@ final List<Drink> bdDrinks = [
         '45 ml Vodka, 90 ml Tomato Juice, 15 ml Fresh Lemon Juice, 2 dashes Worcestershire Sauce, Tabasco, Celery Salt, Pepper (Up to taste)',
   ),
   Drink(
-    id: '10',
+    id: 10,
     name: 'Boulevardier',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled cocktail glass.',
@@ -124,7 +212,7 @@ final List<Drink> bdDrinks = [
         '45 ml Bourbon or Rye Whiskey, 30 ml Bitter Campari, 30 ml Sweet Red Vermouth',
   ),
   Drink(
-    id: '11',
+    id: 11,
     name: 'Bramble',
     method:
         'Pour all ingredients into cocktail shaker except the Crème de Mûre, shake well with ice, strain into chilled old fashioned glass filled with crushed ice, then pour the blackberry liqueur over the top.',
@@ -135,7 +223,7 @@ final List<Drink> bdDrinks = [
         '50 ml Gin, 25 ml Fresh Lemon Juice, 12.5 ml Sugar Syrup, 15 ml Crème de Mûre',
   ),
   Drink(
-    id: '12',
+    id: 12,
     name: 'Brandy Crusta',
     method:
         'Mix together all ingredients with ice cubes in a mixing glass and strain into a prepared slim cocktail glass.',
@@ -146,7 +234,7 @@ final List<Drink> bdDrinks = [
         '52.5 ml Brandy, 7.5 ml Maraschino Luxardo, 1 Bar Spoon Curacao, 15 ml Fresh Lemon Juice, 1 Bar Spoon Simple Syrup, 2 Dashes Aromatic Bitters',
   ),
   Drink(
-    id: '13',
+    id: 13,
     name: 'Caipirinha',
     method:
         'Place lime and sugar into a double old fashioned glass and muddle gently. Fill the glass with cracked ice and add Cachaça. Stir gently to involve ingredients.',
@@ -157,7 +245,7 @@ final List<Drink> bdDrinks = [
         '60 ml Cachaça, 1 Lime cut into small wedges, 4 Teaspoons White Cane Sugar',
   ),
   Drink(
-    id: '14',
+    id: 14,
     name: 'Canchanchara',
     method:
         'Mix honey with water and lime juice and spread the mixture on the bottom and sides of the glass. Add cracked ice, then the rum. Stir energetically from bottom to top.',
@@ -168,7 +256,7 @@ final List<Drink> bdDrinks = [
         '60 ml Cuban Aguardiente, 15 ml Fresh Lime Juice, 15 ml Raw Honey, 50 ml Water',
   ),
   Drink(
-    id: '15',
+    id: 15,
     name: 'Cardinale',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled cocktail glass.',
@@ -178,7 +266,7 @@ final List<Drink> bdDrinks = [
     ingredients: '40 ml Gin, 20 ml Dry Vermouth, 10 ml Bitter Campari',
   ),
   Drink(
-    id: '16',
+    id: 16,
     name: 'Casino',
     method:
         'Pour all ingredients into cocktails shaker, shake well with ice, strain into chilled rocks glass with ice.',
@@ -189,7 +277,7 @@ final List<Drink> bdDrinks = [
         '40 ml Old Tom Gin, 10 ml Maraschino Luxardo, 10 ml Fresh Lemon Juice, 2 Dashes Orange Bitters',
   ),
   Drink(
-    id: '17',
+    id: 17,
     name: 'Champagne Cocktail',
     method:
         'Place the sugar cube with 2 dashes of bitters in a large Champagne glass, add the cognac. Pour gently chilled Champagne.',
@@ -200,7 +288,7 @@ final List<Drink> bdDrinks = [
         '90 ml Chilled Champagne, 10 ml Cognac, 2 dashes Angostura bitters, Few drops of Grand Marnier (optional), 1 sugar cube',
   ),
   Drink(
-    id: '18',
+    id: 18,
     name: 'Chartreuse Swizzle',
     method:
         'Pour all ingredients into a tall glass, add pebble ice. Mix vigorously with a swizzle stick and fill with more pebble ice.',
@@ -211,7 +299,7 @@ final List<Drink> bdDrinks = [
         '45 ml Green Chartreuse, 30 ml Fresh Pineapple Juice, 22.5 ml Fresh Lime Juice, 15 ml Falernum',
   ),
   Drink(
-    id: '19',
+    id: 19,
     name: 'Clover Club',
     method:
         'Pour all ingredients into cocktails shaker, shake well with ice, strain into chilled cocktail glass.',
@@ -222,7 +310,7 @@ final List<Drink> bdDrinks = [
         '45 ml Gin, 15 ml Raspberry Syrup, 15 ml Fresh Lemon Juice, Few Drops of Egg White',
   ),
   Drink(
-    id: '20',
+    id: 20,
     name: 'Corpse Reviver #2',
     method:
         'Pour all ingredients into shaker with ice. Shake well and strain in chilled cocktail glass.',
@@ -233,7 +321,7 @@ final List<Drink> bdDrinks = [
         '30 ml Gin, 30 ml Cointreau, 30 ml Lillet Blanc, 30 ml Fresh Lemon Juice, 1 dash Absinthe',
   ),
   Drink(
-    id: '21',
+    id: 21,
     name: 'Cosmopolitan',
     method:
         'Add all ingredients into cocktail shaker filled with ice. Shake well and strain into large cocktail glass.',
@@ -244,7 +332,7 @@ final List<Drink> bdDrinks = [
         '40 ml Vodka Citron, 15 ml Cointreau, 15 ml Fresh Lime Juice, 30 ml Cranberry Juice',
   ),
   Drink(
-    id: '22',
+    id: 22,
     name: 'Cuba Libre',
     method: 'Build all ingredients in a highball glass filled with ice.',
     imageUrl:
@@ -253,7 +341,7 @@ final List<Drink> bdDrinks = [
     ingredients: '50 ml White Rum, 120 ml Cola, 10 ml Fresh Lime Juice',
   ),
   Drink(
-    id: '23',
+    id: 23,
     name: 'Daiquiri',
     method:
         'In a cocktail shaker add all ingredients. Stir well to dissolve the sugar. Add ice and shake. Strain into chilled cocktail glass.',
@@ -264,28 +352,28 @@ final List<Drink> bdDrinks = [
         '60 ml White Cuban Ron, 20 ml Fresh Lime Juice, 2 Bar Spoons Superfine Sugar',
   ),
   Drink(
-    id: '24',
+    id: 24,
     name: 'Dark \'N\' Stormy',
     method:
         'In a highball glass filled with ice pour the ginger beer and top floating with the Rum.',
     imageUrl:
-        'https://iba-world.com/wp-content/uploads/2024/07/iba-cocktail-new-era-dark-n-stormy-6695d39e2bd94.webp',
+        'https://iba-world.com/wp-content/uploads/2024/07/iba-cocktail-new-era-dark-n-stormy-6695d3e2bd94.webp',
     garnish: 'Lime wedge or slice',
     ingredients: '60 ml Goslings Rum, 100 ml Ginger Beer',
   ),
   Drink(
-    id: '25',
+    id: 25,
     name: 'Don\'s Special Daiquiri',
     method:
         'Blend for a few seconds in a milkshake mixer with crushed ice and pour into a footed copo glass. Fill the glass with more crushed ice.',
     imageUrl:
-        'https://iba-world.com/wp-content/uploads/2024/07/iba-cocktail-new-era-dons-special-daiquiri-6695d39e89fd7.webp',
+        'https://iba-world.com/wp-content/uploads/2024/07/iba-cocktail-new-era-dons-special-daiquiri-6695d3e89fd7.webp',
     garnish: '1/2 passion fruit',
     ingredients:
         '30 ml Gold Jamaican Rum, 15 ml Cuban Rum, 15 ml Passion Fruit Syrup, 15 ml Fresh lime juice, 15 ml Honey Syrup',
   ),
   Drink(
-    id: '26',
+    id: 26,
     name: 'Dry Martini',
     method: '',
     imageUrl:
@@ -295,7 +383,7 @@ final List<Drink> bdDrinks = [
     ingredients: '60 ml Gin, 10 ml Dry Vermouth',
   ),
   Drink(
-    id: '27',
+    id: 27,
     name: 'Espresso Martini',
     method:
         'Pour all ingredients into cocktail shaker, shake well with ice, strain into chilled cocktail glass.',
@@ -306,7 +394,7 @@ final List<Drink> bdDrinks = [
         '50 ml Vodka, 30 ml Kahlúa, 10 ml Sugar Syrup, 1 strong Espresso',
   ),
   Drink(
-    id: '28',
+    id: 28,
     name: 'Fernandito',
     method:
         'Pour the Fernet Branca into a double old fashioned glass with ice, fill the glass up with Cola. Gently stir.',
@@ -316,7 +404,7 @@ final List<Drink> bdDrinks = [
     ingredients: '50 ml Fernet Branca, Fill up with Cola',
   ),
   Drink(
-    id: '29',
+    id: 29,
     name: 'French 75',
     method:
         'Pour all the ingredients, except Champagne, into a shaker. Shake well and strain into a Champagne flute. Top up with Champagne.',
@@ -327,7 +415,7 @@ final List<Drink> bdDrinks = [
         '30 ml Gin, 15 ml Fresh Lemon Juice, 15 ml Sugar Syrup, 60 ml Champagne',
   ),
   Drink(
-    id: '30',
+    id: 30,
     name: 'French Connection',
     method:
         'Pour all ingredients directly into old fashioned glass filled with ice cubes. Stir gently.',
@@ -337,7 +425,7 @@ final List<Drink> bdDrinks = [
     ingredients: '35 ml Cognac, 35 ml Amaretto',
   ),
   Drink(
-    id: '31',
+    id: 31,
     name: 'French Martini',
     method:
         'Pour all ingredients into cocktail shaker, shake well with ice, strain into chilled cocktail glass.',
@@ -348,7 +436,7 @@ final List<Drink> bdDrinks = [
         '45 ml Vodka, 15 ml Raspberry Liqueur, 15 ml Fresh Pineapple Juice',
   ),
   Drink(
-    id: '32',
+    id: 32,
     name: 'Garibaldi',
     method: 'Build all ingredients in a highball glass filled with ice.',
     imageUrl:
@@ -357,7 +445,7 @@ final List<Drink> bdDrinks = [
     ingredients: '45 ml Bitter Campari, 120 ml Freshly Squeezed Orange Juice',
   ),
   Drink(
-    id: '33',
+    id: 33,
     name: 'Gin Basil Smash',
     method:
         'Add all ingredients into shaker with ice. Shake vigorously and pour into chilled cocktail glass.',
@@ -368,7 +456,7 @@ final List<Drink> bdDrinks = [
         '60 ml Gin, 22.5 ml Freshly Squeezed Lemon Juice, 22.5 ml Sugar Syrup, 10 pcs Italian Basil leaves',
   ),
   Drink(
-    id: '34',
+    id: 34,
     name: 'Gin Fizz',
     method:
         'Shake all ingredients with ice except soda water. Pour into thin tall Tumbler glass, top with a splash soda water.',
@@ -379,7 +467,7 @@ final List<Drink> bdDrinks = [
         '45 ml Gin, 30 ml Fresh Lemon Juice, 10 ml Simple Syrup, Splash of Soda Water',
   ),
   Drink(
-    id: '35',
+    id: 35,
     name: 'Grand Margarita',
     method:
         'Rim the rock glass with good quality sea salt. Pour the ingredients into the shaker. Add ice to both glass and shaker. Shake hard for 10 seconds. Strain the drink into the glass.',
@@ -390,7 +478,7 @@ final List<Drink> bdDrinks = [
         '45 ml Tequila 100% agave, 30 ml Grand Marnier, 15 ml Fresh Lime Juice',
   ),
   Drink(
-    id: '36',
+    id: 36,
     name: 'Grasshopper',
     method:
         'Pour all ingredients into shaker filled with ice. Shake briskly for few seconds. Strain into chilled cocktail glass.',
@@ -401,7 +489,7 @@ final List<Drink> bdDrinks = [
         '20 ml Crème de Cacao (White), 20 ml Crème de Menthe (Green), 20 ml Fresh Cream',
   ),
   Drink(
-    id: '37',
+    id: 37,
     name: 'Hanky Panky',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled cocktail glass.',
@@ -412,7 +500,7 @@ final List<Drink> bdDrinks = [
         '45 ml London Dry Gin, 45 ml Sweet Red Vermouth, 7.5 ml Fernet',
   ),
   Drink(
-    id: '38',
+    id: 38,
     name: 'Hemingway Special',
     method:
         'Pour all ingredients into a shaker with ice. Shake well and strain into a large cocktail glass.',
@@ -423,7 +511,7 @@ final List<Drink> bdDrinks = [
         '60 ml Rum, 40 ml Grapefruit Juice, 15 ml Maraschino Luxardo, 15 ml Fresh Lime',
   ),
   Drink(
-    id: '39',
+    id: 39,
     name: 'Horse\'s Neck',
     method:
         'Pour Cognac and ginger ale directly into highball glass with ice cubes. Stir gently.',
@@ -434,7 +522,7 @@ final List<Drink> bdDrinks = [
         '40 ml Cognac, 120 ml Ginger Ale, Dash of Angostura Bitters (optional)',
   ),
   Drink(
-    id: '40',
+    id: 40,
     name: 'IBA Tiki',
     method:
         'In a cocktail shaker muddle a thin slice of Gengibre, pour all other ingredients. Shake vigorously with ice. Strain into a chilled Tiki glass filled with pebbled ice.',
@@ -445,7 +533,7 @@ final List<Drink> bdDrinks = [
         '30 ml Ron Profundo Havana Club, 30 ml Ron Smoky Havana Club, 15 ml Licor Amaretto, 5 ml Licor Frangelico, 5 drops Maraschino Luxardo, 30 ml Passion Fruit Puree, 90 ml Fresh Pineapple Juice, 30 ml Fresh Lime Juice, 1 pc Ginger Slice',
   ),
   Drink(
-    id: '41',
+    id: 41,
     name: 'Sea Breeze',
     method: 'Build all ingredients in a highball glass filled with ice.',
     imageUrl:
@@ -454,7 +542,7 @@ final List<Drink> bdDrinks = [
     ingredients: '40 ml Vodka, 120 ml Cranberry Juice, 30 ml Grapefruit Juice',
   ),
   Drink(
-    id: '42',
+    id: 42,
     name: 'Sex on the Beach',
     method: 'Build all ingredients in a highball glass filled with ice.',
     imageUrl:
@@ -464,7 +552,7 @@ final List<Drink> bdDrinks = [
         '40 ml Vodka, 20 ml Peach Schnapps, 40 ml Fresh Orange Juice, 40 ml Cranberry Juice',
   ),
   Drink(
-    id: '43',
+    id: 43,
     name: 'Sherry Cobbler',
     method:
         'Combine sherry, sugar and orange and lemon wheels in a shaker with ice, shake briskly, strain into a Julep cup filled with crushed ice.',
@@ -475,7 +563,7 @@ final List<Drink> bdDrinks = [
         '45 ml Amontillado sherry, 45 ml Palo Cortado, 1 tsp Superfine Sugar, 1/2 Orange Wheel, 1/2 Lemon Wheel',
   ),
   Drink(
-    id: '44',
+    id: 44,
     name: 'Sidecar',
     method:
         'Pour all ingredients into cocktail shaker, shake well with ice, strain into chilled cocktail glass.',
@@ -485,7 +573,7 @@ final List<Drink> bdDrinks = [
     ingredients: '50 ml Cognac, 20 ml Triple Sec, 20 ml Fresh Lemon Juice',
   ),
   Drink(
-    id: '45',
+    id: 45,
     name: 'Singapore Sling',
     method:
         'Pour all ingredients into cocktail shaker filled with ice cubes. Shake well. Strain into Hurricane glass.',
@@ -496,7 +584,7 @@ final List<Drink> bdDrinks = [
         '30 ml Gin, 15 ml Cherry Sangue Morlacco, 7.5 ml Cointreau, 7.5 ml DOM Bénédictine, 120 ml Fresh Pineapple Juice, 15 ml Fresh Lime Juice, 10 ml Grenadine Syrup, A dash of Angostura bitters',
   ),
   Drink(
-    id: '46',
+    id: 46,
     name: 'South Side',
     method:
         'Pour all ingredients into a cocktail shaker, shake well with ice, double-strain into chilled cocktail glass.',
@@ -507,7 +595,7 @@ final List<Drink> bdDrinks = [
         '60 ml London dry Gin, 30 ml Fresh Lemon Juice, 15 ml Simple syrup, 5/6 Mint leaves, Few drops Egg white (Optional)',
   ),
   Drink(
-    id: '47',
+    id: 47,
     name: 'Spicy Fifty',
     method:
         'Pour all ingredients into a cocktail shaker, shake well with ice, double-strain into chilled cocktail glass.',
@@ -518,7 +606,7 @@ final List<Drink> bdDrinks = [
         '50 ml Vodka Vanilla, 15 ml Elderflower Cordial, 15 ml Fresh Lime Juice, 10 ml Monin Honey Syrup, 2 thin Slices Red Chili Pepper',
   ),
   Drink(
-    id: '48',
+    id: 48,
     name: 'Spritz',
     method:
         'Build all ingredients into a wine glass filled with ice. Stir gently.',
@@ -528,7 +616,7 @@ final List<Drink> bdDrinks = [
     ingredients: '90 ml Prosecco, 60 ml Aperol, Splash of Soda water',
   ),
   Drink(
-    id: '49',
+    id: 49,
     name: 'Stinger',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled martini cocktail glass.',
@@ -538,7 +626,7 @@ final List<Drink> bdDrinks = [
     ingredients: '50 ml Cognac, 20 ml White Crème de Menthe',
   ),
   Drink(
-    id: '50',
+    id: 50,
     name: 'Suffering Bastard',
     method:
         'Pour all ingredients into cocktail shaker except the ginger beer, shake well with ice. Pour unstrained into a Collins glass and top up with ginger beer.',
@@ -549,7 +637,7 @@ final List<Drink> bdDrinks = [
         '30 ml Cognac or Brandy, 30 ml Gin, 15 ml Fresh Lime Juice, 2 Dashes Angostura Bitters, Top up Ginger beer',
   ),
   Drink(
-    id: '51',
+    id: 51,
     name: 'Tequila Sunrise',
     method:
         'Pour tequila and orange juice into highball glass with ice. Add grenadine to create chromatic effect, do not stir.',
@@ -560,7 +648,7 @@ final List<Drink> bdDrinks = [
         '45 ml Tequila, 90 ml Fresh Orange Juice, 15 ml Grenadine Syrup',
   ),
   Drink(
-    id: '52',
+    id: 52,
     name: 'Three Dots and a Dash',
     method:
         'Pour all ingredients in a Blender with 12 ounces of crushed ice. Flash blend, pour into a footed copo glass and fill with more crushed ice.',
@@ -571,7 +659,7 @@ final List<Drink> bdDrinks = [
         '45 ml Rhum Martinique Agricole, 15 ml Blended Aged Rum, 7.5 ml Falernum, 7.5 ml Allspice Saint Elizabeth, 15 ml Fresh Lime Juice, 15 ml Fresh Orange juice, 15 ml Honey Syrup, 2 Dashes Angostura Bitters',
   ),
   Drink(
-    id: '53',
+    id: 53,
     name: 'Tipperary',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled martini cocktail glass.',
@@ -582,7 +670,7 @@ final List<Drink> bdDrinks = [
         '50 ml Irish Whiskey, 25 ml Sweet Red Vermouth, 15 ml Green Chartreuse, 2 Dashes Angostura Bitters',
   ),
   Drink(
-    id: '54',
+    id: 54,
     name: 'Tommy\'s Margarita',
     method:
         'Pour all ingredients into a cocktail shaker, shake well with ice, strain into chilled rocks glass filled with ice.',
@@ -593,7 +681,7 @@ final List<Drink> bdDrinks = [
         '60 ml Tequila 100% agave, 30 ml Fresh Lime Juice, 30 ml Agave Nectar',
   ),
   Drink(
-    id: '55',
+    id: 55,
     name: 'Trinidad Sour',
     method:
         'Pour all ingredients into a cocktail shaker, shake well with ice. Strain into chilled cocktail glass.',
@@ -604,7 +692,7 @@ final List<Drink> bdDrinks = [
         '45 ml Angostura Bitters, 30 ml Orgeat Syrup, 22.5 ml Fresh Lemon Juice, 15 ml Rye Whiskey',
   ),
   Drink(
-    id: '56',
+    id: 56,
     name: 'Tuxedo',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled martini cocktail glass.',
@@ -615,7 +703,7 @@ final List<Drink> bdDrinks = [
         '30 ml Old Tom Gin, 30 ml Dry Vermouth, 1/2 Bar Spoon Maraschino Luxardo, 1/4 Bar Spoon Absinthe, 3 Dashes Orange Bitters',
   ),
   Drink(
-    id: '57',
+    id: 57,
     name: 'Ve.N.To',
     method:
         'Pour all ingredients into the shaker. Shake vigorously with ice. Strain into a chilled small tumbler glass filled with ice.',
@@ -626,7 +714,7 @@ final List<Drink> bdDrinks = [
         '45 ml White Smooth Grappa, 22.5 ml Fresh lemon Juice, 15 ml Honey mix (replace water with chamomile), 15 ml Chamomile cordial, Few Drops of Egg White (Optional)',
   ),
   Drink(
-    id: '58',
+    id: 58,
     name: 'Vesper',
     method:
         'Pour all ingredients into cocktail shaker filled with ice cubes. Shake and strain into a chilled cocktail glass.',
@@ -636,7 +724,7 @@ final List<Drink> bdDrinks = [
     ingredients: '45 ml Gin, 15 ml Vodka, 7.5 ml Lillet Blanc',
   ),
   Drink(
-    id: '59',
+    id: 59,
     name: 'Vieux Carré',
     method:
         'Pour all ingredients into mixing glass with ice cubes. Stir well. Strain into chilled cocktail glass.',
@@ -647,7 +735,7 @@ final List<Drink> bdDrinks = [
         '30 ml Rye Whiskey, 30 ml Cognac, 30 ml Sweet Vermouth, 1 Bar Spoon Bénédictine, 2 Dashes Peychaud’s Bitters',
   ),
   Drink(
-    id: '60',
+    id: 60,
     name: 'Whiskey Sour',
     method:
         'Pour all ingredients into cocktail shaker filled with ice. Shake well. Strain into cobbler glass. If served “On the rocks”, strain into old fashioned glass with ice.',
@@ -658,7 +746,7 @@ final List<Drink> bdDrinks = [
         '45 ml Bourbon Whiskey, 25 ml Fresh Lemon Juice, 20 ml Sugar Syrup, Few Drops of Egg White (Optional)',
   ),
   Drink(
-    id: '61',
+    id: 61,
     name: 'White Lady',
     method:
         'Pour all ingredients into cocktail shaker, shake well with ice, strain into chilled cocktail glass.',
@@ -668,7 +756,7 @@ final List<Drink> bdDrinks = [
     ingredients: '40 ml Gin, 30 ml Triple Sec, 20 ml Fresh Lemon Juice',
   ),
   Drink(
-    id: '62',
+    id: 62,
     name: 'Zombie',
     method:
         'Add all ingredients into an electric blender with 170 grams of cracked ice. Pulse/blend for a few seconds. Serve in a tall tumbler glass.',
@@ -679,65 +767,3 @@ final List<Drink> bdDrinks = [
         '45 ml Jamaican dark rum, 45 ml Gold Puerto Rican rum, 30 ml Demerara Rum, 20 ml Fresh lime juice, 15 ml Falernum, 15 ml Donn\'s Mix, 1 tsp Grenadine syrup, 1 dash Angostura bitters, 6 drops Pernod',
   ),
 ];
-
-class RepositoryDrinks {
-  List<Drink> drinks;
-
-  RepositoryDrinks({required this.drinks});
-
-  void deleteDrink(String id) {
-    drinks.removeWhere((item) => item.id == id);
-  }
-
-  List<Drink> getList() {
-    return drinks;
-  }
-
-  String getNextId(List<Drink> drinks) {
-    if (drinks.isEmpty) return "1";
-
-    // 1. Extraemos los IDs y los convertimos a int.
-    // Usamos tryParse por seguridad en caso de que algún ID no sea numérico.
-    final ids = drinks.map((drink) => int.tryParse(drink.id) ?? 0);
-
-    // 2. Buscamos el valor máximo en la lista.
-    final maxId = ids.reduce(
-      (value, element) => value > element ? value : element,
-    );
-
-    // 3. Devolvemos el máximo + 1 convertido a String.
-    return (maxId + 1).toString();
-  }
-
-  void addDrink({
-    required String name,
-    String? method,
-    String? imageUrl,
-    String? garnish,
-    String? ingredients,
-  }) {
-    String id = getNextId(drinks);
-    Drink buff = Drink(
-      id: id,
-      name: name,
-      method: method ?? '',
-      imageUrl: imageUrl ?? '',
-      garnish: garnish ?? '',
-      ingredients: ingredients ?? '',
-    );
-
-    drinks.add(buff);
-  }
-
-  List<Drink> searchByName(String name) {
-    String nameLowerCase = name.toLowerCase();
-    List<Drink> drinksBuff = drinks;
-    return drinksBuff
-        .where((ret) => ret.name.toLowerCase().contains(nameLowerCase))
-        .toList();
-  }
-
-  RepositoryDrinks copyWith({List<Drink>? drinks}) {
-    return RepositoryDrinks(drinks: drinks ?? this.drinks);
-  }
-}

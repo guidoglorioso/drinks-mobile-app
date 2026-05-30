@@ -1,4 +1,4 @@
-import 'package:path/path.dart';
+import 'package:drinks_mobile_app/domain/db_initializer.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DbHelperUsers {
@@ -18,23 +18,30 @@ class DbHelperUsers {
   }
 
   Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'users.db');
-    return await openDatabase(
-      path,
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
+    var db = await DbInit.instance.database;
+    // await db.execute('''
+    //         DROP TABLE users;
+    //       ''');
+    final List<Map<String, dynamic>> table = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='users';",
+    );
+    if (table.isEmpty) {
+      await db.execute('''
             CREATE TABLE users(
               idUser INTEGER PRIMARY KEY AUTOINCREMENT,
-              userName VARCHAR(30),
-              email VARCHAR(40) UNIQUE,
-              psw VARCHAR(30),
-              pictureUrl VARCHAR(200)
+              userName TEXT
+               not NULL,
+              email TEXT
+                UNIQUE
+                not NULL,
+              psw TEXT
+                not NULL,
+              pictureUrl TEXT
             );
           ''');
-      },
-    );
+    }
+    var a = getDb();
+    return db;
   }
 
   Future<bool> addUser(
@@ -104,7 +111,7 @@ class DbHelperUsers {
     return null;
   }
 
-  Future<List<Map<String, dynamic>>>? getDb() async {
+  Future<List<Map<String, dynamic>>> getDb() async {
     final db = await database;
 
     List<Map<String, dynamic>> resultado = await db.rawQuery('''

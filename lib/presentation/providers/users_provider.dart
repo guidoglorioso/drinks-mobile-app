@@ -39,6 +39,7 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
   String getUserUrlPicture() => state?['pictureUrl'] ?? '';
   String getUsername() => state?['userName'] ?? '';
   String getEmail() => state?['email'] ?? '';
+  int getUserId() => state?['idUser'] ?? -1;
 
   Future<bool> editUsername(String newUsername) async {
     if (state == null) return false;

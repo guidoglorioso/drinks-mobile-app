@@ -31,7 +31,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final userNotifier = ref.read(appUserProvider.notifier);
-    final textStyle = Theme.of(context).textTheme;
 
     return Scaffold(
       // Evita que el fondo se distorsione al abrir el teclado

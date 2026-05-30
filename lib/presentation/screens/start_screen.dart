@@ -1,3 +1,4 @@
+import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
 import 'package:drinks_mobile_app/presentation/providers/users_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     if (!mounted) return;
 
     if (isLoggedIn) {
+      final userId = userNotifier.getUserId();
+      final drinksNotifier = ref.read(appDrinksProvider.notifier);
+      await drinksNotifier.loadDrinks(userId);
+      if (!mounted) return;
       context.go('/home');
     } else {
       context.go('/login');

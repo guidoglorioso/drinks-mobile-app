@@ -1,8 +1,10 @@
 import 'dart:ui';
 
+import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,29 +17,168 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static bool activeFavs = false;
+  final ScrollController _mainScrollController = ScrollController();
   @override
   Widget build(BuildContext context) {
     //final textStyle = Theme.of(context).textTheme;
-    final drinks = ref.watch(appDrinksProvider).drinks;
+    final drinks = ref.watch(appDrinksProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('FuckinDrinks!!'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 25.0),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        ref.read(appDrinksProvider.notifier).getAllDrinks();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Center(child: const Text('Drinks Menu')),
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 20.0),
             child: IconButton(
-              onPressed: () => context.push('/config'),
-              icon: Icon(Icons.settings),
+              onPressed: () => MainContainerScreen.openDrawer(),
+              icon: Icon(Icons.menu),
               iconSize: 35,
               highlightColor: Colors.grey[300],
             ),
           ),
-        ],
-      ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 20.0),
+              child: IconButton(
+                onPressed: () {
+                  setState(() {
+                    activeFavs = !activeFavs;
+                    if (activeFavs) {
+                      ref.read(appDrinksProvider.notifier).filterByLike();
+                    } else {
+                      ref.read(appDrinksProvider.notifier).getAllDrinks();
+                    }
+                  });
+                },
+                icon: Icon(Icons.star),
+                color: activeFavs ? Colors.yellowAccent : Colors.grey,
+                iconSize: 35,
+                highlightColor: Colors.grey[300],
+              ),
+            ),
+          ],
+        ),
 
-      body: _DrinkList(drinks: drinks),
-      floatingActionButton: SearchBarManager(),
+        body: drinks.isNotEmpty
+            ? _DrinkList(
+                drinks: drinks,
+                scrollController: _mainScrollController,
+              )
+            : _NotFoundSearch(),
+        floatingActionButton: FloatingButtoms(
+          floatingScrollControler: _mainScrollController,
+        ),
+      ),
+    );
+  }
+}
+
+class _NotFoundSearch extends StatelessWidget {
+  const _NotFoundSearch();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Text(
+          'Drinks not found',
+          style: TextStyle(fontSize: 18),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+class FloatingButtoms extends StatefulWidget {
+  final ScrollController floatingScrollControler;
+  const FloatingButtoms({super.key, required this.floatingScrollControler});
+
+  @override
+  State<FloatingButtoms> createState() => _FloatingButtomsState();
+}
+
+class _FloatingButtomsState extends State<FloatingButtoms> {
+  bool _isFabVisible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // Escuchamos los movimientos del scroll
+    widget.floatingScrollControler.addListener(_listenScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.floatingScrollControler.removeListener(_listenScroll);
+    widget.floatingScrollControler.dispose();
+    super.dispose();
+  }
+
+  // Lógica para ocultar/mostrar según la dirección del scroll
+  void _listenScroll() {
+    // Si scrolea hacia abajo y el FAB está visible -> lo ocultamos
+    if (widget.floatingScrollControler.position.userScrollDirection ==
+        ScrollDirection.reverse) {
+      if (_isFabVisible) {
+        setState(() {
+          _isFabVisible = false;
+        });
+      }
+    }
+    // Si scrolea hacia arriba y el FAB está oculto se muestra
+    else if (widget.floatingScrollControler.position.userScrollDirection ==
+        ScrollDirection.forward) {
+      if (!_isFabVisible) {
+        setState(() {
+          _isFabVisible = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSlide(
+      duration: const Duration(milliseconds: 300),
+      offset: _isFabVisible
+          ? Offset.zero
+          : const Offset(0, 2), // Se desliza hacia abajo para ocultarse,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 250),
+        opacity: _isFabVisible ? 1.0 : 0.0,
+        child: Column(
+          mainAxisSize:
+              MainAxisSize.min, // Ajusta la columna al tamaño de los botones
+          crossAxisAlignment: CrossAxisAlignment.end, // Los alinea a la derecha
+          children: [SearchBarManager(), SizedBox(height: 10), AddBarManager()],
+        ),
+      ),
+    );
+  }
+}
+
+class AddBarManager extends ConsumerStatefulWidget {
+  const AddBarManager({super.key});
+
+  @override
+  ConsumerState<AddBarManager> createState() => _AddBarManagerState();
+}
+
+class _AddBarManagerState extends ConsumerState<AddBarManager> {
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.large(
+      heroTag: 'fab_search_big_${identityHashCode(this)}',
+      onPressed: () => context.go('/config'),
+      backgroundColor: Colors.blueAccent,
+
+      child: Icon(Icons.add),
     );
   }
 }
@@ -73,6 +214,7 @@ class _SearchBarManager extends ConsumerState<SearchBarManager> {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
+      heroTag: 'fab_search_mini_${identityHashCode(this)}',
       onPressed: showSearchBar,
       child: Icon(Icons.search),
     );
@@ -120,12 +262,13 @@ class _SearchBarManager extends ConsumerState<SearchBarManager> {
 
 class _DrinkList extends StatelessWidget {
   final List<Drink> drinks;
-
-  const _DrinkList({required this.drinks});
+  final ScrollController scrollController;
+  const _DrinkList({required this.drinks, required this.scrollController});
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
+      controller: scrollController,
       itemCount: drinks.length,
       itemBuilder: (context, index) => _ItemDrink(drink: drinks[index]),
     );
@@ -182,9 +325,7 @@ class _ItemDrink extends ConsumerWidget {
                 FilledButton(
                   onPressed: () {
                     Navigator.pop(context);
-                    ref
-                        .read(appDrinksProvider.notifier)
-                        .removeDrinkNotifier(drink.id);
+                    ref.read(appDrinksProvider.notifier).removeDrink(drink.id);
                   },
                   child: Text('Delete'),
                 ),

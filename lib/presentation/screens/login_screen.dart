@@ -31,7 +31,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final userNotifier = ref.read(appUserProvider.notifier);
-    final textStyle = Theme.of(context).textTheme;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -164,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           );
 
                           if (!context.mounted) return;
-                          context.go('/home');
+                          context.go('/');
                         } catch (e) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
