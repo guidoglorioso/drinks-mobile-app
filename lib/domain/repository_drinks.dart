@@ -37,7 +37,6 @@ class RepositoryDrinks {
       await _loadCommonDrinks();
       _drinks = await db.getDrinksByUser(_idUser);
     }
-    var a = await db.getDb();
   }
 
   Future<void> deleteDrink(int id) async {

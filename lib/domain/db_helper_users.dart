@@ -40,7 +40,7 @@ class DbHelperUsers {
             );
           ''');
     }
-    var a = getDb();
+    //var a = getDb();
     return db;
   }
 

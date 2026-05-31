@@ -1,54 +1,130 @@
+import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
+import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class DetailScreen extends StatelessWidget {
-  final Drink drink;
+class DetailScreen extends ConsumerStatefulWidget {
+  Drink drink;
 
-  const DetailScreen({super.key, required this.drink});
+  DetailScreen({super.key, required this.drink});
+
+  @override
+  ConsumerState<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends ConsumerState<DetailScreen> {
+  late bool setFav;
+  late Drink drink;
+
+  @override
+  void initState() {
+    super.initState();
+    drink = widget.drink;
+    setFav = drink.isFav;
+  }
 
   @override
   Widget build(BuildContext context) {
-    var styleTheme = Theme.of(context).textTheme;
-
-    return Container(
-      color: Colors.blueGrey[50],
-      padding: const EdgeInsets.all(32.0),
-      child: Center(
-        child: Column(
-          children: [
-            SizedBox(height: 40),
-            SizedBox(
-              height: 60,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: Text(drink.name, style: styleTheme.displayMedium),
-              ),
-            ),
-            const SizedBox(height: 30),
-
-            ClipRRect(
-              borderRadius: BorderRadius.circular(40),
-              child: drink.imageUrl.isEmpty
-                  ? Container(width: 300, height: 500, color: Colors.white)
-                  : Image.network(
-                      drink.imageUrl,
-                      height: 500,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) {
-                          return child;
-                        }
-                        return SizedBox(
-                          width: 60,
-                          height: 60,
-                          child: CircularProgressIndicator(),
-                        );
-                      },
+    final theme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Center(child: Text(drink.name, style: TextStyle(fontSize: 30))),
+        backgroundColor: theme.surface,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20.0),
+          child: IconButton(
+            onPressed: () => MainContainerScreen.openDrawer(),
+            icon: Icon(Icons.menu),
+            iconSize: 35,
+            highlightColor: Colors.grey[300],
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 20.0),
+            child: IconButton(
+              onPressed: () async {
+                // Optimistic UI update
+                setState(() => setFav = !setFav);
+                try {
+                  await ref
+                      .read(appDrinksProvider.notifier)
+                      .likeDrink(setFav, drink.id);
+                } catch (e) {
+                  // Revert on failure and show error
+                  setState(() => setFav = !setFav);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Like action failed: ${e.toString()}'),
                     ),
+                  );
+                }
+              },
+              icon: Icon(Icons.star),
+              color: setFav ? Colors.yellowAccent : Colors.grey,
+              iconSize: 35,
+              highlightColor: Colors.grey[300],
             ),
-            SizedBox(height: 30),
+          ),
+        ],
+      ),
+      body: Container(
+        color: Theme.of(context).colorScheme.surface,
+        padding: const EdgeInsets.all(32.0),
+        child: Center(
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(40),
+                child: drink.imageUrl.isEmpty
+                    ? Container(width: 300, height: 500, color: Colors.white)
+                    : Image.network(
+                        drink.imageUrl,
+                        height: 500,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) {
+                            return child;
+                          }
+                          return SizedBox(
+                            width: 60,
+                            height: 60,
+                            child: CircularProgressIndicator(),
+                          );
+                        },
+                      ),
+              ),
+              SizedBox(height: 30),
 
-            _InformationDrink(drink: drink),
-          ],
+              _InformationDrink(drink: drink),
+
+              FilledButton.icon(
+                icon: Icon(Icons.edit),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(300, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      30.0,
+                    ), // A mayor número, más redondeado
+                  ),
+                ),
+                onPressed: () async {
+                  final bebida = await context.push<Drink>(
+                    '/edit-drink',
+                    extra: drink,
+                  );
+                  if (bebida != null && mounted) {
+                    setState(() {
+                      drink = bebida;
+                    });
+                  }
+                },
+                label: Text("Edit drink"),
+              ),
+            ],
+          ),
         ),
       ),
     );
