@@ -1,3 +1,4 @@
+import 'package:drinks_mobile_app/domain/db_helper_users.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/presentation/providers/users_provider.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +33,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final userNotifier = ref.watch(appUserProvider);
-    final List<PropertyUser> _userData = _loadUserData(userNotifier);
+    final List<PropertyUser> userData = _loadUserData(userNotifier);
     return Scaffold(
       appBar: AppBar(
         title: const Text("User profile"),
@@ -48,37 +49,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       ),
       body: _ProfileBody(
-        userInfo: _userData,
-        pictureUrl: (userNotifier != null
-            ? userNotifier['pictureUrl'] as String?
+        userInfo: userData,
+        pictureUrl: (userNotifier.pictureUrl.isEmpty
+            ? userNotifier.pictureUrl as String?
             : null),
       ),
     );
   }
 
-  List<PropertyUser> _loadUserData(Map<String, dynamic>? userNotifier) {
-    final u = userNotifier ?? <String, dynamic>{};
+  List<PropertyUser> _loadUserData(UserData data) {
     return [
       PropertyUser(
         title: 'Username',
         icon: Icons.person,
         isEdit: true,
         propName: 'userName',
-        value: (u['userName'] ?? '').toString(),
+        value: data.username,
       ),
       PropertyUser(
         title: 'Email',
         icon: Icons.email,
         isEdit: false,
         propName: 'email',
-        value: (u['email'] ?? '').toString(),
+        value: data.email,
       ),
       PropertyUser(
         title: 'Password',
         icon: Icons.lock,
         isEdit: true,
         propName: 'psw',
-        value: (u['psw'] ?? '').toString(),
+        value: data.psw,
         blur: true,
       ),
     ];
@@ -251,11 +251,7 @@ class _itemProperty extends ConsumerWidget {
           child: const Text('Aceptar'),
           onPressed: () async {
             final userNotifier = ref.read(appUserProvider.notifier);
-            userNotifier.state = {
-              ...userNotifier.state ?? {},
-              prop.propName: textController.text,
-            };
-            await userNotifier.save();
+            // debo editar la propiedad pero en este punto no se cual es.
 
             Navigator.of(context).pop(textController.text);
           },

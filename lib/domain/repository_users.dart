@@ -14,19 +14,27 @@ class Users {
     if (!await _verifyEmail(email)) {
       throw Exception('Email already exists');
     }
+
     String username = email.split('@')[0];
     String url = "";
 
-    db.addUser(username, email, password, url);
+    var user = UserData(
+      idUser: -1,
+      username: username,
+      email: email,
+      psw: password,
+      pictureUrl: url,
+    );
+    db.addUser(user);
   }
 
-  Future<Map<String, dynamic>> checkUser(String email, String password) async {
+  Future<UserData> checkUser(String email, String password) async {
     final user = await db.getUserBy('email', email);
 
     if (user == null) {
       throw Exception('Invalid Email');
     }
-    if (user['email'] == email && user['psw'] == password) {
+    if (user.email == email && user.psw == password) {
       return user;
     }
 

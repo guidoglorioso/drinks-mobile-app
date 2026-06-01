@@ -1,21 +1,24 @@
+import 'package:drinks_mobile_app/domain/db_helper_users.dart';
 import 'package:drinks_mobile_app/domain/repository_users.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final appUserProvider =
-    StateNotifierProvider<AppUserNotifier, Map<String, dynamic>?>((ref) {
-      return AppUserNotifier();
-    });
+final appUserProvider = StateNotifierProvider<AppUserNotifier, UserData>((ref) {
+  return AppUserNotifier();
+});
 
-class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
-  AppUserNotifier() : super(null);
+class AppUserNotifier extends StateNotifier<UserData> {
+  AppUserNotifier()
+    : super(
+        UserData(idUser: -1, username: "", email: "", psw: "", pictureUrl: ""),
+      );
 
   SharedPreferences? _prefs;
   final _usersRepository = Users();
 
   Future<void> loginUser(String email, String psw) async {
     try {
-      final user = await _usersRepository.checkUser(email, psw);
+      UserData user = await _usersRepository.checkUser(email, psw);
       state = user;
       await _saveUserData();
     } catch (e) {
@@ -24,7 +27,13 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
   }
 
   Future<void> logoutUser() async {
-    state = null;
+    state = UserData(
+      idUser: -1,
+      username: "",
+      email: "",
+      psw: "",
+      pictureUrl: "",
+    );
     await _removeUserData();
   }
 
@@ -36,44 +45,36 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
     }
   }
 
-  String getUserUrlPicture() => state?['pictureUrl'] ?? '';
-  String getUsername() => state?['userName'] ?? '';
-  String getEmail() => state?['email'] ?? '';
-  int getUserId() => state?['idUser'] ?? -1;
+  String getUserUrlPicture() => state.pictureUrl;
+  String getUsername() => state.username;
+  String getEmail() => state.email;
+  int getUserId() => state.idUser;
 
-  Future<bool> editUsername(String newUsername) async {
-    if (state == null) return false;
+  Future<bool> editUser(UserData newData) async {
+    if (state.idUser < 0) return false; // No inicializado
+    if (state.idUser != newData.idUser) return false; // No coinciden los ids.
 
     // ojo aca que no se valida cambios en la base de datos en forma externa.
-    bool success = await _usersRepository.db.editUser(
-      state!['idUser'],
-      newUsername,
-      state!['email'],
-      state!['psw'],
-      state!['pictureUrl'],
-    );
+
+    bool success = await _usersRepository.db.editUser(newData);
 
     if (success) {
-      state = {...state!, 'userName': newUsername};
+      state = newData;
       await _saveUserData();
     }
     return success;
   }
 
   Future<bool> editUrlPicture(String newUrl) async {
-    if (state == null) return false;
+    if (state.idUser < 0) return false; // No inicializado
+
+    var newState = state.copyWith(pictureUrl: newUrl);
 
     //Idem editUsername
-    bool success = await _usersRepository.db.editUser(
-      state!['idUser'],
-      state!['userName'],
-      state!['email'],
-      state!['psw'],
-      newUrl,
-    );
+    bool success = await _usersRepository.db.editUser(newState);
 
     if (success) {
-      state = {...state!, 'newUrl': newUrl};
+      state = newState;
       await _saveUserData();
     }
     return success;
@@ -81,22 +82,19 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
 
   Future<bool> _saveUserData() async {
     if (_prefs == null) return false;
-    _prefs = await SharedPreferences.getInstance();
+    if (state.idUser < 0) return false;
 
-    await _prefs!.setInt('idUser', state!['idUser']);
-    await _prefs!.setString('userName', state!['userName']);
-    await _prefs!.setString('email', state!['email']);
-    await _prefs!.setString('psw', state!['psw']);
-    await _prefs!.setString('pictureUrl', state!['pictureUrl']);
+    final prefs = await SharedPreferences.getInstance();
 
-    await _prefs!.setBool('isLoggedIn', true);
+    await prefs.setInt('idUser', state.idUser);
+    await prefs.setString('userName', state.username);
+    await prefs.setString('email', state.email);
+    await prefs.setString('psw', state.psw);
+    await prefs.setString('pictureUrl', state.pictureUrl);
+
+    await prefs.setBool('isLoggedIn', true);
 
     return true;
-  }
-
-  // modificar para que no sea necesario
-  Future<void> save() async {
-    await _saveUserData();
   }
 
   Future<bool> _removeUserData() async {
@@ -117,21 +115,26 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
     final bool isLoggedIn = _prefs?.getBool('isLoggedIn') ?? false;
 
     if (isLoggedIn) {
-      _loadUserData();
+      await _loadUserData();
     }
     return isLoggedIn;
   }
 
-  bool _loadUserData() {
-    if (_prefs == null) return false;
+  Future<bool> _loadUserData() async {
+    final prefs = await SharedPreferences.getInstance();
 
-    state = {
-      'idUser': _prefs!.getInt('idUser'),
-      'userName': _prefs!.getString('userName'),
-      'email': _prefs!.getString('email'),
-      'psw': _prefs!.getString('psw'),
-      'pictureUrl': _prefs!.getString('pictureUrl'),
+    final int? idUser = prefs.getInt('idUser');
+    if (idUser == null) return false;
+
+    final Map<String, dynamic> userMap = {
+      'idUser': idUser,
+      'username': prefs.getString('userName') ?? '',
+      'email': prefs.getString('email') ?? '',
+      'psw': prefs.getString('psw') ?? '',
+      'pictureUrl': prefs.getString('pictureUrl') ?? '',
     };
+
+    state = UserData.fromMap(userMap);
 
     return true;
   }

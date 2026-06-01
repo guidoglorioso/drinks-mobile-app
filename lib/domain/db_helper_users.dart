@@ -1,6 +1,48 @@
 import 'package:drinks_mobile_app/domain/db_initializer.dart';
 import 'package:sqflite/sqflite.dart';
 
+class UserData {
+  // 1. Atributos de la clase bien tipados
+  final int idUser;
+  final String username;
+  final String email;
+  final String psw;
+  final String pictureUrl;
+
+  const UserData({
+    required this.idUser,
+    required this.username,
+    required this.email,
+    required this.psw,
+    required this.pictureUrl,
+  });
+
+  factory UserData.fromMap(Map<String, dynamic> user) {
+    return UserData(
+      idUser: user['idUser'],
+      username: user['username']?.toString() ?? '',
+      email: user['email']?.toString() ?? '',
+      psw: user['psw']?.toString() ?? '',
+      pictureUrl: user['pictureUrl']?.toString() ?? '',
+    );
+  }
+  UserData copyWith({
+    int? idUser,
+    String? username,
+    String? email,
+    String? psw,
+    String? pictureUrl,
+  }) {
+    return UserData(
+      idUser: idUser ?? this.idUser,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      psw: psw ?? this.psw,
+      pictureUrl: pictureUrl ?? this.pictureUrl,
+    );
+  }
+}
+
 class DbHelperUsers {
   // Singleton
   static final DbHelperUsers _instance = DbHelperUsers._internal();
@@ -44,12 +86,7 @@ class DbHelperUsers {
     return db;
   }
 
-  Future<bool> addUser(
-    String username,
-    String email,
-    String psw,
-    String url,
-  ) async {
+  Future<bool> addUser(UserData user) async {
     if (_database == null) {
       return false;
     }
@@ -60,31 +97,25 @@ class DbHelperUsers {
             INSERT INTO users (userName, email, psw, pictureUrl)
             VALUES (?,?,?,?);
      ''',
-      [username, email, psw, url],
+      [user.username, user.email, user.psw, user.pictureUrl],
     );
 
     return (check > 0);
   }
 
-  Future<bool> editUser(
-    int idUser,
-    String newUsername,
-    String newEmail,
-    String newPsw,
-    String newUrl,
-  ) async {
+  Future<bool> editUser(UserData user) async {
     final db = await database;
 
     int check = await db.rawUpdate(
       '''
         UPDATE users SET userName = ? , email = ?, psw = ?, pictureUrl = ? WHERE idUser = ?;
     ''',
-      [newUsername, newEmail, newPsw, newUrl, idUser],
+      [user.username, user.email, user.psw, user.pictureUrl, user.idUser],
     );
     return (check > 0);
   }
 
-  Future<Map<String, dynamic>?> getUserBy(String columna, dynamic valor) async {
+  Future<UserData?> getUserBy(String columna, dynamic valor) async {
     const columnasPermitidas = ['idUser', 'email'];
 
     if (!columnasPermitidas.contains(columna)) {
@@ -103,20 +134,20 @@ class DbHelperUsers {
     );
 
     if (resultado.isNotEmpty) {
-      return Map<String, dynamic>.from(
-        resultado.first,
-      ); // Retorna el mapa del usuario encontrado
+      var user = resultado.first;
+      return UserData.fromMap(user); // Retorna el mapa del usuario encontrado
     }
 
     return null;
   }
 
-  Future<List<Map<String, dynamic>>> getDb() async {
+  Future<List<UserData>> getDb() async {
     final db = await database;
 
-    List<Map<String, dynamic>> resultado = await db.rawQuery('''
-        SELECT * FROM users;
-        ''');
-    return resultado;
+    final List<Map<String, dynamic>> resultado = await db.rawQuery('''
+      SELECT * FROM users;
+      ''');
+
+    return resultado.map((mapa) => UserData.fromMap(mapa)).toList();
   }
 }
