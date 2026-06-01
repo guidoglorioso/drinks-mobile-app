@@ -10,7 +10,7 @@ class PropertyUser {
     required this.icon,
     required this.isEdit,
     required this.value,
-    required this.propName,
+    required this.onEditSaved,
     this.blur = false,
   });
 
@@ -18,7 +18,7 @@ class PropertyUser {
   final IconData icon;
   final bool isEdit;
   final String value;
-  final String propName;
+  final UserData Function(UserData state, String newValue) onEditSaved;
   final bool blur;
 }
 
@@ -50,8 +50,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       body: _ProfileBody(
         userInfo: userData,
-        pictureUrl: (userNotifier.pictureUrl.isEmpty
-            ? userNotifier.pictureUrl as String?
+        pictureUrl: (userNotifier.pictureUrl.isNotEmpty
+            ? userNotifier.pictureUrl
             : null),
       ),
     );
@@ -63,23 +63,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         title: 'Username',
         icon: Icons.person,
         isEdit: true,
-        propName: 'userName',
         value: data.username,
+        onEditSaved: (state, newValue) {
+          return state.copyWith(username: newValue);
+        },
       ),
       PropertyUser(
         title: 'Email',
         icon: Icons.email,
         isEdit: false,
-        propName: 'email',
         value: data.email,
+        onEditSaved: (state, newValue) {
+          return state.copyWith(email: newValue);
+        },
       ),
       PropertyUser(
         title: 'Password',
         icon: Icons.lock,
         isEdit: true,
-        propName: 'psw',
         value: data.psw,
         blur: true,
+        onEditSaved: (state, newValue) {
+          return state.copyWith(psw: newValue);
+        },
       ),
     ];
   }
@@ -251,9 +257,15 @@ class _itemProperty extends ConsumerWidget {
           child: const Text('Aceptar'),
           onPressed: () async {
             final userNotifier = ref.read(appUserProvider.notifier);
-            // debo editar la propiedad pero en este punto no se cual es.
-
-            Navigator.of(context).pop(textController.text);
+            final newValue = prop.onEditSaved(
+              userNotifier.state,
+              textController.text,
+            );
+            await userNotifier.editUser(newValue);
+            // 2. Una vez guardado con éxito, cerramos el diálogo devolviendo el texto (opcional)
+            if (context.mounted) {
+              Navigator.of(context).pop(textController.text);
+            }
           },
         ),
       ],
