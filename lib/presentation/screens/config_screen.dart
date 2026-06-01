@@ -1,3 +1,4 @@
+import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,78 +14,121 @@ class _ConfigScreenState extends State<ConfigScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Configuration'),
-        actions: [
-          IconButton(
-            onPressed: () => context.push('/config2'),
-            icon: Icon(Icons.arrow_circle_right),
+        title: const Text('Drinks Menu'),
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20.0),
+          child: IconButton(
+            onPressed: () => MainContainerScreen.openDrawer(),
+            icon: Icon(Icons.menu),
+            iconSize: 35,
+            highlightColor: Colors.grey[300],
           ),
-        ],
+        ),
       ),
-      body: ListView.builder(
-        itemCount: configMenu.length,
-        itemBuilder: (context, index) => Item(itemRecived: configMenu[index]),
-      ),
+      body: MenuItems(),
     );
   }
 }
 
-class Item extends StatelessWidget {
-  final MenuItem itemRecived;
+enum Usuario { avanzado, medio, aprendiz }
 
-  const Item({super.key, required this.itemRecived});
+class MenuItems extends StatefulWidget {
+  const MenuItems({super.key});
 
   @override
+  State<MenuItems> createState() => _MenuItemsState();
+}
+
+class _MenuItemsState extends State<MenuItems> {
+  Usuario userTileChecked = Usuario.avanzado;
+  bool isDeveloperMode = true;
+  bool checkBoxMode = false;
+  @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(itemRecived.title),
-      subtitle: Text(itemRecived.subtitle),
-      leading: Icon(itemRecived.icon),
-      onTap: () => showAboutDialog(
-        context: context,
-        children: [Text(('Prueba  ') + itemRecived.subtitle)],
-      ),
+    return ListView(
+      children: [
+        Card(
+          margin: EdgeInsets.symmetric(horizontal: 20),
+          child: SwitchListTile(
+            title: Text('Opcion 1'),
+            value: isDeveloperMode,
+            onChanged: (value) {
+              setState(() {
+                isDeveloperMode = value;
+              });
+            },
+          ),
+        ),
+        SizedBox(height: 10),
+
+        Card(
+          margin: EdgeInsets.symmetric(horizontal: 20),
+
+          child: ExpansionTile(
+            title: Text('Usuario'),
+            subtitle: Text('Tipo de perfil'),
+            children: [
+              RadioListTile<Usuario>(
+                title: Text('Avanzado'),
+                value: Usuario.avanzado,
+                groupValue: userTileChecked,
+                onChanged: (value) {
+                  setState(() {
+                    userTileChecked = value!;
+                  });
+                },
+              ),
+              RadioListTile<Usuario>(
+                title: Text('Medio'),
+                value: Usuario.medio,
+                groupValue: userTileChecked,
+                onChanged: (value) {
+                  setState(() {
+                    userTileChecked = value!;
+                  });
+                },
+              ),
+              RadioListTile<Usuario>(
+                title: Text('Aprendiz'),
+                value: Usuario.aprendiz,
+                groupValue: userTileChecked,
+                onChanged: (value) {
+                  setState(() {
+                    userTileChecked = value!;
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 10),
+        Card(
+          margin: EdgeInsets.symmetric(horizontal: 20),
+          child: CheckboxListTile(
+            title: Text("Habilitar modo alcoholico"),
+            value: checkBoxMode,
+            onChanged: (value) {
+              setState(() {
+                checkBoxMode = value!;
+              });
+            },
+          ),
+        ),
+        SizedBox(height: 20),
+        Divider(
+          thickness: 1.5,
+          indent: 60, // Espacio vacío al inicio (izquierda)
+          endIndent: 60,
+        ), // Espacio vacío al final (derecha) ),
+        SizedBox(height: 20),
+        Card(
+          margin: EdgeInsets.symmetric(horizontal: 20),
+          child: ListTile(
+            title: Text('Paleta de colores'),
+            onTap: () => context.push('/color-palette'),
+          ),
+        ),
+      ],
     );
   }
 }
-
-class MenuItem {
-  String title;
-  String subtitle;
-  IconData icon;
-  String path;
-
-  MenuItem({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.path,
-  });
-}
-
-final List<MenuItem> configMenu = [
-  MenuItem(
-    title: 'Config1',
-    subtitle: 'Subtitle1',
-    icon: Icons.search,
-    path: '',
-  ),
-  MenuItem(
-    title: 'Config2',
-    subtitle: 'Subtitle2',
-    icon: Icons.access_alarms,
-    path: '',
-  ),
-  MenuItem(
-    title: 'Config3',
-    subtitle: 'Subtitle3',
-    icon: Icons.accessible_forward_outlined,
-    path: '',
-  ),
-  MenuItem(
-    title: 'Config4',
-    subtitle: 'Subtitle4',
-    icon: Icons.account_balance_wallet_outlined,
-    path: '',
-  ),
-];

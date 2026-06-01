@@ -2,7 +2,6 @@ import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/screens/color_palette.dart';
 import 'package:drinks_mobile_app/presentation/screens/config_screen.dart';
-import 'package:drinks_mobile_app/presentation/screens/config_screen2.dart';
 import 'package:drinks_mobile_app/presentation/screens/detail_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/edit_drink_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/home_screen.dart';
@@ -34,7 +33,6 @@ final appRouter = GoRouter(
               DetailScreen(drink: state.extra as Drink),
         ),
         GoRoute(path: '/config', builder: (context, state) => ConfigScreen()),
-        GoRoute(path: '/config2', builder: (context, state) => ConfigScreen2()),
         GoRoute(
           path: '/color-palette',
           builder: (context, state) => ThemeScreen(),

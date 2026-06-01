@@ -297,6 +297,19 @@ class _ItemDrink extends ConsumerWidget {
                   height: 60,
                   width: 40,
                   fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    // Si falla la descarga, te devuelve el contenedor blanco
+                    return Container(
+                      width: 40,
+                      height: 60,
+                      color: Colors.white,
+                      child: const Icon(
+                        Icons.broken_image,
+                        size: 16,
+                        color: Colors.grey,
+                      ), // Opcional: un iconito sutil para saber que falló
+                    );
+                  },
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) {
                       return child;

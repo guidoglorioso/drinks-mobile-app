@@ -15,31 +15,27 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
   Future<void> loadDrinks(userId) async {
     _drinksRepository = RepositoryDrinks(userId);
     await _drinksRepository.loadDrinksFromDb();
-    state = _drinksRepository.drinks;
+    state = [..._drinksRepository.drinks];
   }
 
   Future<void> removeDrink(int idDrink) async {
     try {
       await _drinksRepository.deleteDrink(idDrink);
-
-      List<Drink> buff = _drinksRepository.drinks;
-
-      state = buff;
+      state = [..._drinksRepository.drinks];
     } catch (e) {
       throw Exception("Remove Action invalid.");
     }
   }
 
   void filterByName(String name) {
-    final buff = _drinksRepository.searchByName(name);
-    state = buff;
+    state = [..._drinksRepository.searchByName(name)];
   }
 
   Future<void> likeDrink(bool likeDislike, int id) async {
     try {
       await _drinksRepository.likeDrink(likeDislike, id);
       // refresh state from repository
-      state = _drinksRepository.drinks;
+      state = [..._drinksRepository.drinks];
     } catch (e) {
       throw Exception('Like action failed: ${e.toString()}');
     }
@@ -47,8 +43,7 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
 
   void filterByLike() {
     try {
-      final buff = _drinksRepository.drinks.where((d) => d.isFav).toList();
-      state = buff;
+      state = [..._drinksRepository.drinks.where((d) => d.isFav).toList()];
     } catch (e) {
       throw Exception('Filter by like failed: ${e.toString()}');
     }
