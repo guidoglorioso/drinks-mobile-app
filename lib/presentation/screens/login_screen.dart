@@ -65,9 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(
-                    height: 200,
-                  ), // Ajustado para evitar desbordes en pantallas chicas
+                  const SizedBox(height: 200),
                   const Text(
                     'Email',
                     style: TextStyle(

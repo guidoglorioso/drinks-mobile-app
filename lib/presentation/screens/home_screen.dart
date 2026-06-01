@@ -31,7 +31,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Center(child: const Text('Drinks Menu')),
+          title: const Text('Drinks Menu'),
+          centerTitle: true,
           leading: Padding(
             padding: const EdgeInsets.only(left: 20.0),
             child: IconButton(

@@ -14,7 +14,8 @@ class _ConfigScreenState extends State<ConfigScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Drinks Menu'),
+        title: const Text('Settings menu'),
+        centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.only(left: 20.0),
           child: IconButton(

@@ -7,6 +7,7 @@ import 'package:drinks_mobile_app/presentation/screens/edit_drink_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/home_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/login_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/logout_screen.dart';
+import 'package:drinks_mobile_app/presentation/screens/profile_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/register_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/start_screen.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,7 @@ final appRouter = GoRouter(
           builder: (context, state) =>
               EditDrinkScreen(drink: state.extra as Drink),
         ),
+        GoRoute(path: '/profile', builder: (context, state) => ProfileScreen()),
       ],
     ),
   ],

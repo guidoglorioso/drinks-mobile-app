@@ -94,6 +94,11 @@ class AppUserNotifier extends StateNotifier<Map<String, dynamic>?> {
     return true;
   }
 
+  // modificar para que no sea necesario
+  Future<void> save() async {
+    await _saveUserData();
+  }
+
   Future<bool> _removeUserData() async {
     if (_prefs == null) return false;
 
