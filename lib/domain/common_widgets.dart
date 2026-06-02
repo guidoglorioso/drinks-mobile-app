@@ -31,18 +31,14 @@ class ShowTheme extends StatelessWidget {
             width: 4,
           ),
         ),
-        // ClipRRect para que el contenido de la "pantalla" respete las esquinas redondeadas del celular
+
         child: ClipRRect(
           borderRadius: BorderRadius.circular(32.0),
           child: Scaffold(
             backgroundColor: colors.surface,
             // AppBar simulada del celular
             appBar: AppBar(
-              title: Text(
-                'Drinks menu',
-                // Usamos la fuente del tema para el título de la barra
-                style: theme.textTheme.titleMedium,
-              ),
+              title: Text('Drinks menu', style: theme.textTheme.titleMedium),
               centerTitle: true,
               backgroundColor: colors.surfaceContainer,
               foregroundColor: colors.onSurface,
@@ -101,7 +97,6 @@ class ShowTheme extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
 
-                      // Texto de ejemplo aplicando fuentes y colores del tema
                       Text(
                         'This is how it should look',
                         style: theme.textTheme.titleMedium,
@@ -115,7 +110,7 @@ class ShowTheme extends StatelessWidget {
                         ),
                       ),
 
-                      const Spacer(), // Empuja el botón hacia abajo (estilo mobile)
+                      const Spacer(),
                       // Botón principal de la app simulada
                       SizedBox(
                         width: double.infinity,
@@ -127,14 +122,12 @@ class ShowTheme extends StatelessWidget {
                                 colors.primary, // Se pinta del color dinámico
                             foregroundColor: colors.onPrimary,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                24.0,
-                              ), // Botón estilo Material 3
+                              borderRadius: BorderRadius.circular(24.0),
                             ),
                           ),
                           child: Text(
                             'Get a drink',
-                            // Heredamos el estilo labelLarge del tema para que use la tipografía correcta
+
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontSize: 13,
                               color: colors.onPrimary,

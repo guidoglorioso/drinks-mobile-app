@@ -76,7 +76,6 @@ class TextControlSize extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Escuchamos el estado global del tema para el tamaño y los colores del sistema
     final themeData = ref.watch(appThemeProvider);
     final primaryColor = Theme.of(context).colorScheme.primary;
 
@@ -95,9 +94,7 @@ class TextControlSize extends ConsumerWidget {
                 ),
               ),
               Text(
-                themeData.fontSize
-                    .toInt()
-                    .toString(), // 2. Leemos el tamaño desde el Provider
+                themeData.fontSize.toInt().toString(),
                 style: TextStyle(
                   color: primaryColor,
                   fontWeight: FontWeight.w500,
@@ -109,12 +106,11 @@ class TextControlSize extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24.0),
             child: Slider(
-              value: themeData.fontSize, // 3. Vinculamos el valor actual
+              value: themeData.fontSize,
               min: 10,
               max: 20,
               divisions: 10, //
               onChanged: (value) {
-                // 4. Modificamos el estado global sin usar setState local
                 ref.read(appThemeProvider.notifier).setTextSize(value);
               },
             ),
@@ -130,7 +126,6 @@ class TextControlFont extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Escuchamos el tema global y los colores del sistema
     final themeData = ref.watch(appThemeProvider);
     final primaryColor = Theme.of(context).colorScheme.primary;
 
@@ -219,7 +214,7 @@ class TextControlFont extends ConsumerWidget {
   }
 }
 
-// --- SELECTOR DE COLOR (ConsumerWidget simplificado) ---
+// --- SELECTOR DE COLOR---
 class TextControlColor extends ConsumerWidget {
   const TextControlColor({super.key});
 
