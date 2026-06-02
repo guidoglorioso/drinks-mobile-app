@@ -49,10 +49,10 @@ class DbHelperDrinks {
     return db;
   }
 
-  Future<bool> addDrinkDB(Drink drinkData, int idUser) async {
+  Future<int> pushDrinkDB(Drink drinkData, int idUser) async {
     final db = await database;
 
-    int check = await db.rawInsert(
+    int idDrink = await db.rawInsert(
       '''
       INSERT INTO drinks (name, method, garnish, imageUrl, ingredients, idUser, isFav)
       VALUES (?, ?, ?, ?, ?, ?, ?);
@@ -68,10 +68,10 @@ class DbHelperDrinks {
       ],
     );
 
-    return check > 0;
+    return idDrink;
   }
 
-  Future<bool> editDrinkDB(int idDrink, Drink drinkDataNew) async {
+  Future<bool> updateDrink(int idDrink, Drink drinkDataNew) async {
     final db = await database;
 
     // Verificamos quién es el dueño del trago

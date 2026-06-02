@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drinks_mobile_app/domain/db_helper_users.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/presentation/providers/users_provider.dart';
@@ -34,6 +36,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final userNotifier = ref.watch(appUserProvider);
     final List<PropertyUser> userData = _loadUserData(userNotifier);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("User profile"),
@@ -52,7 +55,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         userInfo: userData,
         pictureUrl: (userNotifier.pictureUrl.isNotEmpty
             ? userNotifier.pictureUrl
-            : null),
+            : ''),
       ),
     );
   }
@@ -91,40 +94,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-class _ProfileBody extends StatelessWidget {
+class _ProfileBody extends ConsumerWidget {
   final List<PropertyUser> userInfo;
-  final String? pictureUrl;
+  final String pictureUrl;
 
-  const _ProfileBody({required this.userInfo, this.pictureUrl});
+  const _ProfileBody({required this.userInfo, required this.pictureUrl});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // 1. Calculamos la mitad del ancho de la pantalla para que sea responsivo
     final double pictureSize = MediaQuery.of(context).size.width * 0.5;
-
-    // 2. Extraemos la URL de manera segura
-    final String? urlImagen = pictureUrl;
 
     return Center(
       child: Column(
         children: [
-          Container(
-            width: pictureSize,
-            height: pictureSize,
-            // Definimos el contenedor como un círculo con un borde grueso
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors
-                  .grey[300], // Fondo por defecto mientras carga o si falla
-              border: Border.all(
+          GestureDetector(
+            onTap: () async {
+              final userNotifier = ref.read(appUserProvider.notifier);
+              await userNotifier.searchAndSavePicture();
+            },
+            child: Container(
+              width: pictureSize,
+              height: pictureSize,
+              // Definimos el contenedor como un círculo con un borde grueso
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
                 color: Colors
-                    .indigo, // Color del borde grueso para diferenciar del fondo
-                width: 5.0, // Grosor del borde
+                    .grey[300], // Fondo por defecto mientras carga o si falla
+                border: Border.all(
+                  color: Colors
+                      .indigo, // Color del borde grueso para diferenciar del fondo
+                  width: 5.0, // Grosor del borde
+                ),
+              ),
+              // Forzamos a que el contenido interior se recorte de forma circular
+              clipBehavior: Clip.antiAlias,
+              child: ClipOval(
+                child: _construirContenido(pictureUrl, pictureSize),
               ),
             ),
-            // Forzamos a que el contenido interior se recorte de forma circular
-            clipBehavior: Clip.antiAlias,
-            child: _construirContenido(urlImagen, pictureSize),
           ),
           SizedBox(height: 10),
 
@@ -134,47 +142,33 @@ class _ProfileBody extends StatelessWidget {
     );
   }
 
-  Widget _construirContenido(String? url, double tamano) {
+  Widget _construirContenido(String? url, double size) {
     // CASO 1: Si el string de la URL es nulo o está vacío, mostramos el signo de pregunta
     if (url == null || url.trim().isEmpty) {
-      return _onNoProfilePicture(tamano);
+      return _onNoProfilePicture(size);
     }
 
     // CASO 2: Intentamos cargar la imagen de la red
-    return Image.network(
-      url,
+    return Image.file(
+      File(url),
       fit: BoxFit.cover, // Llena el círculo sin deformar la imagen
-      width: tamano,
-      height: tamano,
-      // En caso de que la URL exista pero falle la descarga (404, sin internet, etc.)
+      width: size,
+      height: size,
+      // En caso de que el archivo esté corrupto o haya un problema de permisos de lectura
       errorBuilder: (context, error, stackTrace) {
-        return _onNoProfilePicture(tamano);
-      },
-      // Mientras la imagen se está descargando de la red
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return Center(
-          child: SizedBox(
-            width: tamano * 0.25, // Progreso proporcional al tamaño del avatar
-            height: tamano * 0.25,
-            child: const CircularProgressIndicator(
-              strokeWidth: 3,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo),
-            ),
-          ),
-        );
+        return _onNoProfilePicture(size);
       },
     );
   }
 
   // Widget reutilizable para el estado sin imagen / error
-  Widget _onNoProfilePicture(double tamano) {
+  Widget _onNoProfilePicture(double size) {
     return Container(
       color: Colors.grey[200], // Color de fondo interno del placeholder
       child: Icon(
         Icons.help_outline, // Icono de signo de pregunta
         size:
-            tamano *
+            size *
             0.4, // El icono escala proporcionalmente (40% del tamaño total)
         color: Colors.grey[600],
       ),
@@ -198,7 +192,7 @@ class _userData extends StatelessWidget {
 class _itemProperty extends ConsumerWidget {
   final PropertyUser prop;
 
-  const _itemProperty({super.key, required this.prop});
+  const _itemProperty({required this.prop});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -256,13 +250,11 @@ class _itemProperty extends ConsumerWidget {
         ElevatedButton(
           child: const Text('Aceptar'),
           onPressed: () async {
+            final user = ref.read(appUserProvider);
             final userNotifier = ref.read(appUserProvider.notifier);
-            final newValue = prop.onEditSaved(
-              userNotifier.state,
-              textController.text,
-            );
+            final newValue = prop.onEditSaved(user, textController.text);
             await userNotifier.editUser(newValue);
-            // 2. Una vez guardado con éxito, cerramos el diálogo devolviendo el texto (opcional)
+
             if (context.mounted) {
               Navigator.of(context).pop(textController.text);
             }

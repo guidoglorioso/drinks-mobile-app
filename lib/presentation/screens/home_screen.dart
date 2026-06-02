@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
@@ -176,7 +177,17 @@ class _AddBarManagerState extends ConsumerState<AddBarManager> {
   Widget build(BuildContext context) {
     return FloatingActionButton.large(
       heroTag: 'fab_search_big_${identityHashCode(this)}',
-      onPressed: () => context.go('/config'),
+      onPressed: () async => await context.push<Drink>(
+        '/edit-drink',
+        extra: Drink(
+          id: -1, // Esto indica que es una bebida nueva
+          name: "",
+          method: "",
+          imageUrl: "",
+          garnish: "",
+          ingredients: "",
+        ),
+      ),
       backgroundColor: Colors.blueAccent,
 
       child: Icon(Icons.add),
@@ -293,34 +304,30 @@ class _ItemDrink extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8.0),
           child: drink.imageUrl.isEmpty
               ? Container(width: 40, height: 60, color: Colors.white)
-              : Image.network(
-                  drink.imageUrl,
+              : CachedNetworkImage(
+                  imageUrl: drink.imageUrl,
                   height: 60,
                   width: 40,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    // Si falla la descarga, te devuelve el contenedor blanco
-                    return Container(
-                      width: 40,
-                      height: 60,
-                      color: Colors.white,
-                      child: const Icon(
-                        Icons.broken_image,
-                        size: 16,
-                        color: Colors.grey,
-                      ), // Opcional: un iconito sutil para saber que falló
-                    );
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) {
-                      return child;
-                    }
-                    return SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(),
-                    );
-                  },
+                  // Reemplaza al loadingBuilder
+                  placeholder: (context, url) => const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  // Reemplaza al errorBuilder
+                  errorWidget: (context, url, error) => Container(
+                    width: 40,
+                    height: 60,
+                    color: Colors.white,
+                    child: const Icon(
+                      Icons.broken_image,
+                      size: 16,
+                      color: Colors.grey,
+                    ),
+                  ),
                 ),
         ),
         trailing: Icon(Icons.arrow_forward_ios),

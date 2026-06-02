@@ -18,6 +18,28 @@ class Drink {
     required this.ingredients,
     this.isFav = false,
   });
+
+  Drink copyWith({
+    int? id,
+    String? name,
+    String? method,
+    String? imageUrl,
+    String? garnish,
+    String? ingredients,
+    bool? isFav,
+  }) {
+    return Drink(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      method: method ?? this.method,
+      imageUrl: imageUrl ?? this.imageUrl,
+      garnish: garnish ?? this.garnish,
+      // Si te pasan una nueva lista la usa; de lo contrario, clona la lista actual
+      // usando List.from() para romper también la referencia de la lista interna.
+      ingredients: ingredients ?? this.ingredients,
+      isFav: isFav ?? this.isFav,
+    );
+  }
 }
 
 class RepositoryDrinks {
@@ -39,6 +61,19 @@ class RepositoryDrinks {
     }
   }
 
+  Future<void> editDrinkDB(Drink newDrink) async {
+    final succes = await db.updateDrink(newDrink.id, newDrink);
+    if (!succes) {
+      throw Exception("Error al editar la bebida");
+    }
+    final int index = _getIndexById(newDrink.id);
+    if (index == -1) {
+      await loadDrinksFromDb();
+      throw Exception("Inconsistencia entre db y repositorio local");
+    }
+    _drinks[index] = newDrink;
+  }
+
   Future<void> deleteDrink(int id) async {
     if (_drinks.isEmpty) {
       throw Exception("Not connected to database");
@@ -56,7 +91,7 @@ class RepositoryDrinks {
     if (_drinks.isEmpty) {
       throw Exception("Not connected to database");
     }
-    final idx = _drinks.indexWhere((item) => item.id == id);
+    final idx = _getIndexById(id);
     if (idx == -1) throw Exception("Wrong id of drink");
 
     final int val = likeDislike ? 1 : 0;
@@ -66,25 +101,10 @@ class RepositoryDrinks {
     }
   }
 
-  Future<void> addDrink({
-    required String name,
-    String? method,
-    String? imageUrl,
-    String? garnish,
-    String? ingredients,
-  }) async {
-    Drink buff = Drink(
-      id: 0,
-      name: name,
-      method: method ?? '',
-      imageUrl: imageUrl ?? '',
-      garnish: garnish ?? '',
-      ingredients: ingredients ?? '',
-    );
-
-    await db.addDrinkDB(buff, _idUser);
-
-    _drinks.add(buff);
+  Future<void> addDrinkDB(Drink newDrink) async {
+    int newId = await db.pushDrinkDB(newDrink, _idUser);
+    final addDrink = newDrink.copyWith(id: newId);
+    _drinks.add(addDrink);
   }
 
   List<Drink> searchByName(String name) {
@@ -95,9 +115,21 @@ class RepositoryDrinks {
         .toList();
   }
 
+  List<Drink> searchById(int id) {
+    List<Drink> drinksBuff = _drinks;
+    return drinksBuff
+        .where((ret) => ret.id == id)
+        .map((drink) => drink.copyWith())
+        .toList();
+  }
+
+  int _getIndexById(int id) {
+    return _drinks.indexWhere((drink) => drink.id == id);
+  }
+
   Future<void> _loadCommonDrinks() async {
     for (int i = 0; i < bdDrinks.length; i++) {
-      await db.addDrinkDB(bdDrinks[i], _idUser);
+      await db.pushDrinkDB(bdDrinks[i], _idUser);
     }
   }
 }

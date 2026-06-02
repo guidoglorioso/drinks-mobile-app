@@ -1,4 +1,3 @@
-import 'package:drinks_mobile_app/domain/db_helper_drinks.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
 import 'package:flutter/material.dart';
@@ -20,11 +19,13 @@ class _EditDrinkScreenState extends ConsumerState<EditDrinkScreen> {
   late final TextEditingController _imageCtrl;
   late final TextEditingController _garnishCtrl;
   late final TextEditingController _ingredientsCtrl;
+  late final _addingNew;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
+    _addingNew = (widget.drink.id < 0);
     _nameCtrl = TextEditingController(text: widget.drink.name);
     _methodCtrl = TextEditingController(text: widget.drink.method);
     _imageCtrl = TextEditingController(text: widget.drink.imageUrl);
@@ -56,22 +57,11 @@ class _EditDrinkScreenState extends ConsumerState<EditDrinkScreen> {
     );
 
     try {
-      final ok = await DbHelperDrinks.instance.editDrinkDB(
-        widget.drink.id,
-        updated,
-      );
-      if (!ok) throw Exception('No se pudo actualizar en la base de datos');
-
-      // Actualizar el provider localmente
-      final current = ref.read(appDrinksProvider);
-      final idx = current.indexWhere((d) => d.id == widget.drink.id);
-      if (idx != -1) {
-        final newList = List<Drink>.from(current);
-        newList[idx] = updated;
-        ref.read(appDrinksProvider.notifier).state = newList;
+      final notif = ref.read(appDrinksProvider.notifier);
+      if (_addingNew) {
+        await notif.addDrink(updated);
       } else {
-        final newList = List<Drink>.from(current)..add(updated);
-        ref.read(appDrinksProvider.notifier).state = newList;
+        await notif.editDrink(updated);
       }
 
       if (mounted) context.pop(updated);

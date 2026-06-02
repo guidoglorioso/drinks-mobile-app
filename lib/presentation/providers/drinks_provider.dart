@@ -12,10 +12,25 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
 
   late RepositoryDrinks _drinksRepository;
 
-  Future<void> loadDrinks(userId) async {
+  Future<void> loadDrinks(int userId) async {
     _drinksRepository = RepositoryDrinks(userId);
     await _drinksRepository.loadDrinksFromDb();
     state = [..._drinksRepository.drinks];
+  }
+
+  Future<void> addDrink(Drink newDrink) async {
+    await _drinksRepository.addDrinkDB(newDrink);
+    state = [..._drinksRepository.drinks];
+  }
+
+  Future<void> editDrink(Drink newDrink) async {
+    final List<Drink> idSearch = _drinksRepository.searchById(newDrink.id);
+
+    if (idSearch.isEmpty) throw Exception("No existe ese ID");
+
+    _drinksRepository.editDrinkDB(newDrink);
+
+    state = _drinksRepository.drinks;
   }
 
   Future<void> removeDrink(int idDrink) async {
@@ -43,7 +58,7 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
 
   void filterByLike() {
     try {
-      state = [..._drinksRepository.drinks.where((d) => d.isFav).toList()];
+      state = [..._drinksRepository.drinks.where((d) => d.isFav)];
     } catch (e) {
       throw Exception('Filter by like failed: ${e.toString()}');
     }

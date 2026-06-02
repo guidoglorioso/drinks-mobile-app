@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:drinks_mobile_app/domain/db_helper_users.dart';
 import 'package:drinks_mobile_app/domain/repository_users.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final appUserProvider = StateNotifierProvider<AppUserNotifier, UserData>((ref) {
@@ -20,7 +25,7 @@ class AppUserNotifier extends StateNotifier<UserData> {
     try {
       UserData user = await _usersRepository.checkUser(email, psw);
       state = user;
-      await _saveUserData();
+      await _saveUserDataSP();
     } catch (e) {
       throw Exception(e);
     }
@@ -50,19 +55,27 @@ class AppUserNotifier extends StateNotifier<UserData> {
   String getEmail() => state.email;
   int getUserId() => state.idUser;
 
-  Future<bool> editUser(UserData newData) async {
-    if (state.idUser < 0) return false; // No inicializado
-    if (state.idUser != newData.idUser) return false; // No coinciden los ids.
+  Future<void> editUser(UserData newData) async {
+    if (state.idUser < 0) {
+      throw Exception(
+        "No se encuentra inicializado el state",
+      ); // No inicializado
+    }
+    if (state.idUser != newData.idUser) {
+      throw Exception("No coinciden el userId anterior con el nuevo.");
+    }
 
     // ojo aca que no se valida cambios en la base de datos en forma externa.
 
-    bool success = await _usersRepository.db.editUser(newData);
-
-    if (success) {
+    try {
+      await _usersRepository.editUserDB(newData);
       state = newData;
-      await _saveUserData();
+      await _saveUserDataSP();
+    } catch (e) {
+      throw Exception(
+        "No fue posible cargar la DB, tampoco se cargo el sharedpreference",
+      );
     }
-    return success;
   }
 
   Future<bool> editUrlPicture(String newUrl) async {
@@ -75,12 +88,12 @@ class AppUserNotifier extends StateNotifier<UserData> {
 
     if (success) {
       state = newState;
-      await _saveUserData();
+      await _saveUserDataSP();
     }
     return success;
   }
 
-  Future<bool> _saveUserData() async {
+  Future<bool> _saveUserDataSP() async {
     if (_prefs == null) return false;
     if (state.idUser < 0) return false;
 
@@ -128,7 +141,7 @@ class AppUserNotifier extends StateNotifier<UserData> {
 
     final Map<String, dynamic> userMap = {
       'idUser': idUser,
-      'username': prefs.getString('userName') ?? '',
+      'userName': prefs.getString('userName') ?? '',
       'email': prefs.getString('email') ?? '',
       'psw': prefs.getString('psw') ?? '',
       'pictureUrl': prefs.getString('pictureUrl') ?? '',
@@ -137,5 +150,45 @@ class AppUserNotifier extends StateNotifier<UserData> {
     state = UserData.fromMap(userMap);
 
     return true;
+  }
+
+  Future<void> searchAndSavePicture() async {
+    if (state.idUser == -1) throw Exception("No se inicializo el state.");
+
+    final ImagePicker picker = ImagePicker();
+
+    // 1. Abrimos la galería para que el usuario elija la foto
+    final XFile? imagenSeleccionada = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80, // Comprimimos imagen
+    );
+
+    // Si el usuario canceló y no eligió nada, salimos
+    if (imagenSeleccionada == null) return;
+
+    try {
+      // 2. Obtenemos el directorio oculto y permanente de la App en el celular
+      final Directory appDir = await getApplicationDocumentsDirectory();
+      final String folderPath = appDir.path;
+
+      // 3. Creamos un nombre de archivo único usando el ID del usuario
+      // Ejemplo: /data/user/0/com.example/app_flutter/avatar_1.jpg
+      final String extension = p.extension(imagenSeleccionada.path);
+      final String nuevoNombreArchivo = 'avatar_${state.idUser}$extension';
+      final String rutaDestinoFinal = p.join(folderPath, nuevoNombreArchivo);
+
+      // 4. Copiamos físicamente el archivo temporal a nuestra carpeta segura
+      final File archivoTemporal = File(imagenSeleccionada.path);
+      await archivoTemporal.copy(rutaDestinoFinal);
+
+      // 5. Actualizamos nuestro estado en memoria con la RUTA LOCAL del archivo
+      // NOTA: 'pictureUrl' ahora va a guardar un path local (ej: /data/.../avatar_1.jpg)
+      state = state.copyWith(pictureUrl: rutaDestinoFinal);
+
+      // 6. Persistimos el cambio en SQLite y SharedPreferences como venías haciendo
+      await editUser(state);
+    } catch (e) {
+      print("Error guardando la imagen localmente: $e");
+    }
   }
 }

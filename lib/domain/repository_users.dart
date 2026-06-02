@@ -56,4 +56,11 @@ class Users {
     final check = await db.getUserBy('email', email);
     return (check == null);
   }
+
+  Future<void> editUserDB(UserData dataNew) async {
+    var success = await db.editUser(dataNew);
+    if (!success) {
+      throw Exception("Error al editar la Base de datos.");
+    }
+  }
 }

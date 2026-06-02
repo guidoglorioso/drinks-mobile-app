@@ -20,7 +20,7 @@ class UserData {
   factory UserData.fromMap(Map<String, dynamic> user) {
     return UserData(
       idUser: user['idUser'],
-      username: user['username']?.toString() ?? '',
+      username: user['userName']?.toString() ?? '',
       email: user['email']?.toString() ?? '',
       psw: user['psw']?.toString() ?? '',
       pictureUrl: user['pictureUrl']?.toString() ?? '',

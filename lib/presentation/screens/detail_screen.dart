@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
@@ -6,9 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class DetailScreen extends ConsumerStatefulWidget {
-  Drink drink;
+  final Drink drink;
 
-  DetailScreen({super.key, required this.drink});
+  const DetailScreen({super.key, required this.drink});
 
   @override
   ConsumerState<DetailScreen> createState() => _DetailScreenState();
@@ -27,7 +28,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+
+    final double screenWidth = screenSize.width; // Ancho total (100%)
+    final double screenHeight = screenSize.height; // Alto total (100%)
     final theme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: Center(child: Text(drink.name, style: TextStyle(fontSize: 30))),
@@ -70,60 +76,79 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           ),
         ],
       ),
-      body: Container(
-        color: Theme.of(context).colorScheme.surface,
-        padding: const EdgeInsets.all(32.0),
-        child: Center(
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(40),
-                child: drink.imageUrl.isEmpty
-                    ? Container(width: 300, height: 500, color: Colors.white)
-                    : Image.network(
-                        drink.imageUrl,
-                        height: 500,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) {
-                            return child;
-                          }
-                          return SizedBox(
-                            width: 60,
-                            height: 60,
-                            child: CircularProgressIndicator(),
-                          );
-                        },
-                      ),
-              ),
-              SizedBox(height: 30),
-
-              _InformationDrink(drink: drink),
-
-              FilledButton.icon(
-                icon: Icon(Icons.edit),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(300, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      30.0,
-                    ), // A mayor número, más redondeado
-                  ),
+      body: SingleChildScrollView(
+        child: Container(
+          color: Theme.of(context).colorScheme.surface,
+          padding: const EdgeInsets.all(25.0),
+          child: Center(
+            child: Column(
+              children: [
+                SizedBox(height: screenHeight * 0.012), // 1
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(40),
+                  child: drink.imageUrl.isEmpty
+                      ? Container(
+                          width: 300,
+                          height: screenHeight * 0.500,
+                          color: Colors.white,
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: drink.imageUrl,
+                          height: screenHeight * 0.500,
+                          width: 300,
+                          fit: BoxFit.cover,
+                          // Reemplaza al loadingBuilder
+                          placeholder: (context, url) => const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                          // Reemplaza al errorBuilder
+                          errorWidget: (context, url, error) => Container(
+                            width: 300,
+                            height: screenHeight * 0.500,
+                            color: Colors.white,
+                            child: const Icon(
+                              Icons.broken_image,
+                              size: 16,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
                 ),
-                onPressed: () async {
-                  final bebida = await context.push<Drink>(
-                    '/edit-drink',
-                    extra: drink,
-                  );
-                  if (bebida != null && mounted) {
-                    setState(() {
-                      drink = bebida;
-                    });
-                  }
-                },
-                label: Text("Edit drink"),
-              ),
-            ],
+                SizedBox(height: screenHeight * 0.012),
+
+                _InformationDrink(drink: drink),
+
+                SizedBox(height: screenHeight * 0.012),
+                FilledButton.icon(
+                  // 5
+                  icon: Icon(Icons.edit),
+                  style: FilledButton.styleFrom(
+                    minimumSize: Size(screenWidth * 0.78, screenHeight * 0.06),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        30.0,
+                      ), // A mayor número, más redondeado
+                    ),
+                  ),
+                  onPressed: () async {
+                    final bebida = await context.push<Drink>(
+                      '/edit-drink',
+                      extra: drink,
+                    );
+                    if (bebida != null && mounted) {
+                      setState(() {
+                        drink = bebida;
+                      });
+                    }
+                  },
+                  label: Text("Edit drink"),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -137,6 +162,10 @@ class _InformationDrink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+
+    final double screenWidth = screenSize.width; // Ancho total (100%)
+    final double screenHeight = screenSize.height; // Alto total (100%)
     // Lista horizontal con altura fija para evitar problemas de medida
     final items = [
       _ItemInformationDrink(
@@ -148,7 +177,7 @@ class _InformationDrink extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 160,
+      height: (screenHeight * 0.2),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
@@ -164,7 +193,7 @@ class _InformationDrink extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SizedBox(width: 330, child: items[index]),
+              child: SizedBox(width: screenWidth * 0.73, child: items[index]),
             ),
           );
         },
@@ -182,6 +211,11 @@ class _ItemInformationDrink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+
+    final double screenWidth = screenSize.width; // Ancho total (100%)
+    final double screenHeight = screenSize.height; // Alto total (100%)
+
     var styleTheme = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.all(16.0),
@@ -192,7 +226,7 @@ class _ItemInformationDrink extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: styleTheme.headlineSmall),
-              const SizedBox(height: 8.0),
+              SizedBox(height: screenHeight * 0.01),
               Text(description, style: styleTheme.bodyMedium),
             ],
           ),
