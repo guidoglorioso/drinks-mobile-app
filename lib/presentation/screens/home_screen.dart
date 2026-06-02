@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:drinks_mobile_app/domain/common_widgets.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
@@ -124,7 +125,6 @@ class _FloatingButtomsState extends State<FloatingButtoms> {
 
   // Lógica para ocultar/mostrar según la dirección del scroll
   void _listenScroll() {
-    // Si scrolea hacia abajo y el FAB está visible -> lo ocultamos
     if (widget.floatingScrollControler.position.userScrollDirection ==
         ScrollDirection.reverse) {
       if (_isFabVisible) {
@@ -132,9 +132,7 @@ class _FloatingButtomsState extends State<FloatingButtoms> {
           _isFabVisible = false;
         });
       }
-    }
-    // Si scrolea hacia arriba y el FAB está oculto se muestra
-    else if (widget.floatingScrollControler.position.userScrollDirection ==
+    } else if (widget.floatingScrollControler.position.userScrollDirection ==
         ScrollDirection.forward) {
       if (!_isFabVisible) {
         setState(() {
@@ -303,7 +301,7 @@ class _ItemDrink extends ConsumerWidget {
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(8.0),
           child: drink.imageUrl.isEmpty
-              ? Container(width: 40, height: 60, color: Colors.white)
+              ? notLoadingImg(width: 40, height: 60)
               : CachedNetworkImage(
                   imageUrl: drink.imageUrl,
                   height: 60,
@@ -318,16 +316,8 @@ class _ItemDrink extends ConsumerWidget {
                     ),
                   ),
                   // Reemplaza al errorBuilder
-                  errorWidget: (context, url, error) => Container(
-                    width: 40,
-                    height: 60,
-                    color: Colors.white,
-                    child: const Icon(
-                      Icons.broken_image,
-                      size: 16,
-                      color: Colors.grey,
-                    ),
-                  ),
+                  errorWidget: (context, url, error) =>
+                      notLoadingImg(width: 40, height: 60),
                 ),
         ),
         trailing: Icon(Icons.arrow_forward_ios),

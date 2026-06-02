@@ -206,3 +206,12 @@ class CircleColor extends StatelessWidget {
     );
   }
 }
+
+Widget notLoadingImg({required double width, required double height}) {
+  return Container(
+    width: width,
+    height: height,
+    color: Colors.white,
+    child: const Icon(Icons.broken_image, size: 16, color: Colors.grey),
+  );
+}

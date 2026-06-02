@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:drinks_mobile_app/domain/common_widgets.dart';
 import 'package:drinks_mobile_app/domain/navigation_drawer.dart';
 import 'package:drinks_mobile_app/domain/repository_drinks.dart';
 import 'package:drinks_mobile_app/presentation/providers/drinks_provider.dart';
@@ -87,11 +88,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(40),
                   child: drink.imageUrl.isEmpty
-                      ? Container(
-                          width: 300,
-                          height: screenHeight * 0.500,
-                          color: Colors.white,
-                        )
+                      ? notLoadingImg(width: 300, height: screenHeight * 0.500)
                       : CachedNetworkImage(
                           imageUrl: drink.imageUrl,
                           height: screenHeight * 0.500,
@@ -106,15 +103,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                             ),
                           ),
                           // Reemplaza al errorBuilder
-                          errorWidget: (context, url, error) => Container(
+                          errorWidget: (context, url, error) => notLoadingImg(
                             width: 300,
                             height: screenHeight * 0.500,
-                            color: Colors.white,
-                            child: const Icon(
-                              Icons.broken_image,
-                              size: 16,
-                              color: Colors.grey,
-                            ),
                           ),
                         ),
                 ),

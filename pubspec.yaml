@@ -22,8 +22,15 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1 # Añadí esta línea
 
 flutter:
   uses-material-design: true
   assets:
     - assets/img/background_login.png
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/img/app_icon.png"
+  min_sdk_android: 21 # opcional, ajustalo según tu proyecto

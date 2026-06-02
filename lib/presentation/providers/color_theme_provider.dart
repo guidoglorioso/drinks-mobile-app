@@ -34,4 +34,8 @@ class AppThemeNotifier extends StateNotifier<AppTheme> {
   void setTextSize(double fontSize) {
     state = state.copyWith(fontSize: fontSize);
   }
+
+  void resetTheme() {
+    state = AppTheme(); // pongo contexto default
+  }
 }

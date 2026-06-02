@@ -161,15 +161,12 @@ class _ProfileBody extends ConsumerWidget {
     );
   }
 
-  // Widget reutilizable para el estado sin imagen / error
   Widget _onNoProfilePicture(double size) {
     return Container(
-      color: Colors.grey[200], // Color de fondo interno del placeholder
+      color: Colors.grey[200],
       child: Icon(
-        Icons.help_outline, // Icono de signo de pregunta
-        size:
-            size *
-            0.4, // El icono escala proporcionalmente (40% del tamaño total)
+        Icons.help_outline,
+        size: size * 0.4,
         color: Colors.grey[600],
       ),
     );
@@ -213,10 +210,9 @@ class _itemProperty extends ConsumerWidget {
             builder: (ctx) => _onPress(textController, ctx, prop, ref),
           );
           if (result != null && result.isNotEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${prop.title} actualizado')),
-            );
-            // Aquí podríamos propagar el cambio al provider si se desea
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('${prop.title} updated')));
           }
         },
       ),

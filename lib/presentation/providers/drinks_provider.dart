@@ -15,12 +15,12 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
   Future<void> loadDrinks(int userId) async {
     _drinksRepository = RepositoryDrinks(userId);
     await _drinksRepository.loadDrinksFromDb();
-    state = [..._drinksRepository.drinks];
+    state = sortByName(_drinksRepository.drinks);
   }
 
   Future<void> addDrink(Drink newDrink) async {
     await _drinksRepository.addDrinkDB(newDrink);
-    state = [..._drinksRepository.drinks];
+    state = sortByName(_drinksRepository.drinks);
   }
 
   Future<void> editDrink(Drink newDrink) async {
@@ -30,27 +30,34 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
 
     _drinksRepository.editDrinkDB(newDrink);
 
-    state = _drinksRepository.drinks;
+    state = sortByName(_drinksRepository.drinks);
   }
 
   Future<void> removeDrink(int idDrink) async {
     try {
       await _drinksRepository.deleteDrink(idDrink);
-      state = [..._drinksRepository.drinks];
+      state = sortByName(_drinksRepository.drinks);
     } catch (e) {
       throw Exception("Remove Action invalid.");
     }
   }
 
   void filterByName(String name) {
-    state = [..._drinksRepository.searchByName(name)];
+    state = sortByName(_drinksRepository.searchByName(name));
+  }
+
+  List<Drink> sortByName(List<Drink> input) {
+    final copy = [...input];
+
+    copy.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return copy;
   }
 
   Future<void> likeDrink(bool likeDislike, int id) async {
     try {
       await _drinksRepository.likeDrink(likeDislike, id);
       // refresh state from repository
-      state = [..._drinksRepository.drinks];
+      state = sortByName(_drinksRepository.drinks);
     } catch (e) {
       throw Exception('Like action failed: ${e.toString()}');
     }
@@ -58,13 +65,14 @@ class AppDrinksNotifier extends StateNotifier<List<Drink>> {
 
   void filterByLike() {
     try {
-      state = [..._drinksRepository.drinks.where((d) => d.isFav)];
+      final buff = _drinksRepository.drinks.where((d) => d.isFav).toList();
+      state = sortByName(buff);
     } catch (e) {
       throw Exception('Filter by like failed: ${e.toString()}');
     }
   }
 
   void getAllDrinks() {
-    state = _drinksRepository.drinks;
+    state = sortByName(_drinksRepository.drinks);
   }
 }

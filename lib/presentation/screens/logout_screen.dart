@@ -1,3 +1,4 @@
+import 'package:drinks_mobile_app/presentation/providers/color_theme_provider.dart';
 import 'package:drinks_mobile_app/presentation/providers/users_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,8 +16,11 @@ class _LogOutScreenState extends ConsumerState<LogOutScreen> {
   void initState() {
     super.initState();
     final userNotifier = ref.read(appUserProvider.notifier);
+    final themeNotifier = ref.read(appThemeProvider.notifier);
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await userNotifier.logoutUser();
+      themeNotifier.resetTheme();
       if (!mounted) return;
       context.go('/login');
     });

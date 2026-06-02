@@ -96,7 +96,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        hintText: 'pepito@ejemplo.com',
+                        hintText: 'pepito@example.com',
                         filled: true,
                         fillColor: Colors.blueGrey[200],
                         enabledBorder: OutlineInputBorder(
