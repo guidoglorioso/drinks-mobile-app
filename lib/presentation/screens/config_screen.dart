@@ -31,7 +31,29 @@ class _ConfigScreenState extends State<ConfigScreen> {
   }
 }
 
-enum Usuario { avanzado, medio, aprendiz }
+class CardData {
+  const CardData(this.title, this.info, this.route, this.icon);
+
+  final String title;
+  final String info;
+  final String route;
+  final IconData icon;
+}
+
+List<CardData> cards = [
+  CardData(
+    "Color theme",
+    "Personalize your app theme",
+    '/color-palette',
+    Icons.format_paint_rounded,
+  ),
+  CardData(
+    "Text theme",
+    "Change Size and Font",
+    '/text-palette',
+    Icons.text_fields_outlined,
+  ),
+];
 
 class MenuItems extends StatefulWidget {
   const MenuItems({super.key});
@@ -41,95 +63,34 @@ class MenuItems extends StatefulWidget {
 }
 
 class _MenuItemsState extends State<MenuItems> {
-  Usuario userTileChecked = Usuario.avanzado;
   bool isDeveloperMode = true;
   bool checkBoxMode = false;
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      children: [
-        Card(
-          margin: EdgeInsets.symmetric(horizontal: 20),
-          child: SwitchListTile(
-            title: Text('Opcion 1'),
-            value: isDeveloperMode,
-            onChanged: (value) {
-              setState(() {
-                isDeveloperMode = value;
-              });
-            },
-          ),
-        ),
-        SizedBox(height: 10),
+    return ListView.builder(
+      itemCount: cards.length,
+      itemBuilder: (context, index) => _ItemCards(cardData: cards[index]),
+    );
+  }
+}
 
-        Card(
-          margin: EdgeInsets.symmetric(horizontal: 20),
+class _ItemCards extends StatelessWidget {
+  final CardData cardData;
 
-          child: ExpansionTile(
-            title: Text('Usuario'),
-            subtitle: Text('Tipo de perfil'),
-            children: [
-              RadioListTile<Usuario>(
-                title: Text('Avanzado'),
-                value: Usuario.avanzado,
-                groupValue: userTileChecked,
-                onChanged: (value) {
-                  setState(() {
-                    userTileChecked = value!;
-                  });
-                },
-              ),
-              RadioListTile<Usuario>(
-                title: Text('Medio'),
-                value: Usuario.medio,
-                groupValue: userTileChecked,
-                onChanged: (value) {
-                  setState(() {
-                    userTileChecked = value!;
-                  });
-                },
-              ),
-              RadioListTile<Usuario>(
-                title: Text('Aprendiz'),
-                value: Usuario.aprendiz,
-                groupValue: userTileChecked,
-                onChanged: (value) {
-                  setState(() {
-                    userTileChecked = value!;
-                  });
-                },
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 10),
-        Card(
-          margin: EdgeInsets.symmetric(horizontal: 20),
-          child: CheckboxListTile(
-            title: Text("Habilitar modo alcoholico"),
-            value: checkBoxMode,
-            onChanged: (value) {
-              setState(() {
-                checkBoxMode = value!;
-              });
-            },
-          ),
-        ),
-        SizedBox(height: 20),
-        Divider(
-          thickness: 1.5,
-          indent: 60, // Espacio vacío al inicio (izquierda)
-          endIndent: 60,
-        ), // Espacio vacío al final (derecha) ),
-        SizedBox(height: 20),
-        Card(
-          margin: EdgeInsets.symmetric(horizontal: 20),
-          child: ListTile(
-            title: Text('Paleta de colores'),
-            onTap: () => context.push('/color-palette'),
-          ),
-        ),
-      ],
+  const _ItemCards({required this.cardData});
+
+  @override
+  Widget build(BuildContext context) {
+    var textStyle = Theme.of(context).textTheme;
+
+    return Card(
+      child: ListTile(
+        minTileHeight: 80,
+        title: Text(cardData.title, style: textStyle.titleLarge),
+        subtitle: Text(cardData.info, style: textStyle.titleSmall),
+        leading: Icon(cardData.icon),
+        onTap: () => context.push(cardData.route),
+      ),
     );
   }
 }

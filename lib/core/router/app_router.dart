@@ -10,6 +10,7 @@ import 'package:drinks_mobile_app/presentation/screens/logout_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/profile_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/register_screen.dart';
 import 'package:drinks_mobile_app/presentation/screens/start_screen.dart';
+import 'package:drinks_mobile_app/presentation/screens/text_palette.dart';
 import 'package:go_router/go_router.dart';
 
 final appRouter = GoRouter(
@@ -37,6 +38,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/color-palette',
           builder: (context, state) => ThemeScreen(),
+        ),
+        GoRoute(
+          path: '/text-palette',
+          builder: (context, state) => TextScreen(),
         ),
         GoRoute(path: '/logout', builder: (context, state) => LogOutScreen()),
         GoRoute(
